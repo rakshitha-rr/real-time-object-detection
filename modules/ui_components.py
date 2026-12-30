@@ -95,6 +95,20 @@ def render_studio_hero_banner() -> None:
                 align-items: center;
                 justify-content: center;
                 overflow: hidden;
+                cursor: pointer;
+                transition: transform 0.25s ease, box-shadow 0.25s ease;
+            }
+            .right:hover {
+                transform: translateY(-3px) scale(1.02);
+                box-shadow: 0 16px 32px rgba(13, 148, 136, 0.22);
+                border-color: #14b8a6;
+            }
+            .box-interactive {
+                transition: opacity 0.25s ease, transform 0.25s ease;
+                cursor: pointer;
+            }
+            .box-interactive:hover {
+                filter: drop-shadow(0 0 6px #2dd4bf);
             }
             .scan-line {
                 animation: scanY 3s ease-in-out infinite;

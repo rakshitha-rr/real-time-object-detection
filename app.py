@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import io
+
 import pandas as pd
+from PIL import Image
 import streamlit as st
 
 from modules.image_processing import analyze_image, decode_uploaded_image
 from modules.model_loader import (
+    VOC_CLASSES,
     ArtifactStatus,
     check_artifacts_status,
     load_mobilenet_model,
@@ -245,8 +249,8 @@ def render_missing_artifacts_notice(status: ArtifactStatus) -> None:
 
 
 def render_workspace_bar() -> tuple[str, float, float, int]:
-    """Render the horizontal mode switcher and confidence slider."""
-    nav_col, conf_col = st.columns([2.2, 1.3])
+    """Render the horizontal mode switcher, confidence slider, and class explorer."""
+    nav_col, conf_col, info_col = st.columns([2.2, 1.3, 0.8])
     with nav_col:
         section = st.radio(
             "Workspace Mode",
@@ -262,6 +266,10 @@ def render_workspace_bar() -> tuple[str, float, float, int]:
             value=0.25,
             step=0.05,
         )
+    with info_col:
+        with st.popover("20 Classes", use_container_width=True):
+            st.markdown("**PASCAL VOC 2007 Categories**")
+            st.caption(", ".join(VOC_CLASSES))
     return section, conf_threshold, 0.35, 0
 
 
@@ -306,6 +314,13 @@ def render_image_detection_page(
             iou_threshold=iou_threshold,
         )
 
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Objects Detected", f"{len(result.detections)}")
+    top_conf = max((d.confidence for d in result.detections), default=0.0)
+    m2.metric("Peak Confidence", f"{top_conf:.1%}" if result.detections else "—")
+    matched_cls = [c for c in result.classifications if c.predicted]
+    m3.metric("Matched Classes", f"{len(matched_cls)}")
+
     col_orig, col_proc = st.columns(2)
     with col_orig:
         st.markdown("**Original Input**")
@@ -313,6 +328,15 @@ def render_image_detection_page(
     with col_proc:
         st.markdown("**Annotated Output**")
         st.image(result.annotated_rgb, channels="RGB", use_container_width=True)
+        out_buf = io.BytesIO()
+        Image.fromarray(result.annotated_rgb).save(out_buf, format="PNG")
+        st.download_button(
+            label="Download Annotated Image",
+            data=out_buf.getvalue(),
+            file_name=f"detected_{Path(uploaded_file.name).stem}.png",
+            mime="image/png",
+            use_container_width=True,
+        )
 
     st.divider()
     res_col1, res_col2 = st.columns(2)
@@ -376,16 +400,21 @@ def render_image_detection_page(
                     for c in result.classifications[:10]
                 ]
             )
-            st.dataframe(
-                cls_df,
-                use_container_width=True,
-                hide_index=True,
-                column_config={
-                    "Probability": st.column_config.ProgressColumn(
-                        "Probability", min_value=0.0, max_value=1.0, format="%.2f"
-                    )
-                },
-            )
+            tab_tbl, tab_chart = st.tabs(["Scores Table", "Probability Chart"])
+            with tab_tbl:
+                st.dataframe(
+                    cls_df,
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "Probability": st.column_config.ProgressColumn(
+                            "Probability", min_value=0.0, max_value=1.0, format="%.2f"
+                        )
+                    },
+                )
+            with tab_chart:
+                chart_df = cls_df[["Class", "Probability", "Threshold"]].set_index("Class")
+                st.bar_chart(chart_df)
 
 
 def render_webcam_page(
