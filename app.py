@@ -475,15 +475,70 @@ def render_webcam_page(
     iou_threshold: float,
     camera_index: int,
 ) -> None:
-    """Feature B: Live Webcam Detection."""
+    """Feature B: Live Webcam Detection (Browser Camera for Cloud + OpenCV for Localhost)."""
     st.subheader("📹 Live Webcam Detection")
     st.write(
-        "Start your webcam to run real-time **YOLOv8n** object detection on live video frames."
+        "Use **Browser Camera** on Streamlit Cloud / mobile, or **Local OpenCV Stream** "
+        "when running `streamlit run app.py` locally on your PC."
     )
 
     yolo_model, yolo_err = get_yolo_model()
     if yolo_err or yolo_model is None:
         st.error(yolo_err or "YOLOv8n model is required for live webcam detection.")
+        return
+
+    cam_mode = st.radio(
+        "Camera Mode",
+        options=["Browser Camera (Cloud & Mobile)", "Local OpenCV Stream (Localhost Only)"],
+        horizontal=True,
+    )
+
+    if cam_mode == "Browser Camera (Cloud & Mobile)":
+        cam_file = st.camera_input("Allow camera access and capture a frame")
+        if cam_file is None:
+            render_animated_mode_illustration("webcam")
+            return
+
+        image_rgb = decode_uploaded_image(cam_file)
+        mobilenet_model, _ = get_mobilenet_model()
+        thresholds, _ = get_thresholds()
+        pipeline_mod, _ = get_pipeline_module()
+
+        with st.spinner("Detecting objects in webcam frame..."):
+            result = analyze_image(
+                image_rgb=image_rgb,
+                yolo_model=yolo_model,
+                mobilenet_model=mobilenet_model,
+                thresholds=thresholds,
+                pipeline_module=pipeline_mod,
+                conf_threshold=conf_threshold,
+                iou_threshold=iou_threshold,
+            )
+
+        st.image(result.annotated_rgb, channels="RGB", use_container_width=True)
+        if result.detections:
+            det_df = pd.DataFrame(
+                [
+                    {
+                        "Object": d.label,
+                        "Confidence": round(d.confidence, 4),
+                        "Bounding Box (x1, y1, x2, y2)": str(d.bbox),
+                    }
+                    for d in result.detections
+                ]
+            )
+            st.dataframe(
+                det_df,
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "Confidence": st.column_config.ProgressColumn(
+                        "Confidence", min_value=0.0, max_value=1.0, format="%.2f"
+                    )
+                },
+            )
+        else:
+            st.info("No objects detected above the current confidence threshold.")
         return
 
     if "webcam_running" not in st.session_state:
