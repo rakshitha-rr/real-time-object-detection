@@ -159,6 +159,25 @@ def render_editorial_hero(theme_mode: str = "Heat") -> None:
                 0%, 100% {{ transform: translateY(0px); }}
                 50% {{ transform: translateY(-6px); }}
             }}
+            .orbit-ring {{
+                position: absolute;
+                width: 150px;
+                height: 150px;
+                border-radius: 50%;
+                border: 1px dashed rgba({glow_rgb}, 0.45);
+                animation: spinStar 14s linear infinite;
+                pointer-events: none;
+            }}
+            .orbit-dot {{
+                position: absolute;
+                top: -4px;
+                left: 50%;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: {accent};
+                box-shadow: 0 0 10px {accent};
+            }}
 
             /* Crosshair Hairline Divider (+ --- +) */
             .crosshair-line {{
@@ -241,6 +260,7 @@ def render_editorial_hero(theme_mode: str = "Heat") -> None:
                 </div>
 
                 <div class="mascot-stage">
+                    <div class="orbit-ring"><div class="orbit-dot"></div></div>
                     <div class="float-tile t1"><span>📦</span>YOLO</div>
                     <div class="float-tile t2"><span>🧠</span>MNet</div>
                     <div class="float-tile t3"><span>🎯</span>0.25</div>
@@ -342,6 +362,97 @@ def render_animated_mode_illustration(mode: str, theme_mode: str = "Heat") -> No
             <div>
                 <div style="font-size:1rem;font-weight:700;color:#FFFFFF;">{title}</div>
                 <div style="font-size:0.86rem;color:rgba(255,255,255,0.68);margin-top:3px;">{subtitle}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_floating_guide_mascot(
+    section: str,
+    guide_message: str,
+    theme_mode: str = "Heat",
+) -> None:
+    """Render an interactive floating Cyber-Owl guide character with a live speech bubble."""
+    is_heat = theme_mode == "Heat"
+    accent = "#F04E37" if is_heat else "#38BDF8"
+    accent_soft = "#FF7A59" if is_heat else "#818CF8"
+    glow = "rgba(240, 78, 55, 0.35)" if is_heat else "rgba(56, 189, 248, 0.35)"
+
+    st.markdown(
+        f"""
+        <style>
+        .guide-dock {{
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 9999;
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            pointer-events: none;
+        }}
+        .guide-bubble {{
+            pointer-events: auto;
+            max-width: 260px;
+            padding: 11px 14px;
+            border-radius: 16px 16px 4px 16px;
+            background: rgba(18, 14, 16, 0.92);
+            border: 1px solid {accent};
+            box-shadow: 0 10px 28px rgba(0,0,0,0.45), 0 0 16px {glow};
+            color: #FFFFFF;
+            font-size: 12.5px;
+            line-height: 1.4;
+            backdrop-filter: blur(10px);
+            animation: guideSlide 0.45s ease-out;
+        }}
+        .guide-title {{
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: {accent_soft};
+            margin-bottom: 3px;
+        }}
+        .guide-avatar {{
+            pointer-events: auto;
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #24191C, #120D0E);
+            border: 2px solid {accent};
+            box-shadow: 0 8px 22px {glow};
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: guideBob 3s ease-in-out infinite;
+        }}
+        @keyframes guideBob {{
+            0%, 100% {{ transform: translateY(0px); }}
+            50% {{ transform: translateY(-7px); }}
+        }}
+        @keyframes guideSlide {{
+            from {{ opacity: 0; transform: translateY(10px); }}
+            to {{ opacity: 1; transform: translateY(0px); }}
+        }}
+        </style>
+        <div class="guide-dock">
+            <div class="guide-bubble">
+                <div class="guide-title">🦉 Vee • {section} Guide</div>
+                <div>{guide_message}</div>
+            </div>
+            <div class="guide-avatar" title="Vee the Vision Guide">
+                <svg width="40" height="40" viewBox="0 0 130 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="65" cy="70" rx="36" ry="36" fill="#23191B" stroke="{accent_soft}" stroke-width="3"/>
+                    <path d="M34 42 L22 14 L48 32 Z" fill="#2E2022" stroke="{accent}" stroke-width="2.5"/>
+                    <path d="M96 42 L108 14 L82 32 Z" fill="#2E2022" stroke="{accent}" stroke-width="2.5"/>
+                    <rect x="28" y="42" width="32" height="24" rx="10" fill="#0F0B0C" stroke="{accent}" stroke-width="3"/>
+                    <rect x="70" y="42" width="32" height="24" rx="10" fill="#0F0B0C" stroke="{accent}" stroke-width="3"/>
+                    <circle cx="44" cy="54" r="6" fill="{accent}"/>
+                    <circle cx="86" cy="54" r="6" fill="{accent}"/>
+                    <polygon points="65,61 59,70 71,70" fill="#F59E0B"/>
+                </svg>
             </div>
         </div>
         """,

@@ -22,6 +22,7 @@ from modules.model_loader import (
 from modules.ui_components import (
     render_animated_mode_illustration,
     render_editorial_hero,
+    render_floating_guide_mascot,
 )
 from modules.video_processing import process_uploaded_video
 from modules.webcam import run_webcam_stream
@@ -259,6 +260,40 @@ def render_image_detection_page(
     m2.metric("Peak Confidence", f"{top_conf:.1%}" if result.detections else "—")
     matched_cls = [c for c in result.classifications if c.predicted]
     m3.metric("Matched Classes", f"{len(matched_cls)}")
+
+    # Pop-up spotlight for the top applicable classification row
+    if matched_cls:
+        best = matched_cls[0]
+        st.session_state["guide_message"] = (
+            f"Best applicable match: <b>{best.label}</b> ({best.probability:.1%} ≥ {best.threshold:.2f} threshold)!"
+        )
+        st.toast(f"Applicable Class Found: {best.label} ({best.probability:.1%})", icon="🎯")
+        st.markdown(
+            f"""
+            <div style="padding:14px 18px;border-radius:14px;margin:10px 0 14px 0;
+                        background:linear-gradient(135deg, rgba(16,185,129,0.20), rgba(56,189,248,0.14));
+                        border:1px solid #34D399;box-shadow:0 8px 24px rgba(16,185,129,0.18);">
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:#6EE7B7;">
+                    ✦ Applicable Classification Spotlight (Top Match)
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:6px;">
+                    <div style="font-size:1.35rem;font-weight:800;color:#FFFFFF;">
+                        {best.label.upper()}
+                    </div>
+                    <div style="display:flex;gap:18px;font-size:0.9rem;color:#E2E8F0;">
+                        <span>Probability: <strong style="color:#6EE7B7;">{best.probability:.2%}</strong></span>
+                        <span>Threshold: <strong>{best.threshold:.2f}</strong></span>
+                        <span>Status: <strong style="color:#6EE7B7;">✅ Applicable</strong></span>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    elif result.classifications:
+        st.session_state["guide_message"] = (
+            "Analysis complete! No class crossed its optimized threshold—try another photo."
+        )
 
     col_orig, col_proc = st.columns(2)
     with col_orig:
@@ -601,11 +636,20 @@ def main() -> None:
 
     st.divider()
     if section == "Image Analysis":
+        st.session_state.setdefault("guide_message", "Upload a JPG or PNG image above to detect objects and highlight the best matching class!")
         render_image_detection_page(conf_threshold, 0.35, theme_mode)
     elif section == "Live Camera":
+        st.session_state["guide_message"] = "Allow camera access in Browser Camera mode, or use Local OpenCV Stream on your PC."
         render_webcam_page(conf_threshold, 0.35, 0, theme_mode)
     elif section == "Video Processing":
+        st.session_state["guide_message"] = "Upload an MP4/AVI/MOV clip and click Start Processing to annotate every frame."
         render_video_detection_page(conf_threshold, 0.35, theme_mode)
+
+    render_floating_guide_mascot(
+        section=section,
+        guide_message=st.session_state.get("guide_message", "Select a mode to get started!"),
+        theme_mode=theme_mode,
+    )
 
     st.divider()
     with st.expander("( Explore ) 20 PASCAL VOC Categories & Model Benchmarks", expanded=False):
