@@ -54,7 +54,10 @@ st.markdown(
     }
 
     .stApp {
-        background: #f8fafc;
+        background:
+            radial-gradient(circle at 8% 8%, rgba(13, 148, 136, 0.08), transparent 34%),
+            radial-gradient(circle at 92% 12%, rgba(79, 70, 229, 0.08), transparent 34%),
+            #f8fafc;
         color: #0f172a;
     }
 
@@ -626,6 +629,26 @@ def main() -> None:
         render_webcam_page(conf_threshold, iou_threshold, camera_index)
     elif section == "Video Processing":
         render_video_detection_page(conf_threshold, iou_threshold)
+
+    st.divider()
+    with st.expander("Explore Supported Classes & Model Benchmarks", expanded=False):
+        tab_cls, tab_perf = st.tabs(["20 PASCAL VOC Categories", "Evaluation Benchmarks"])
+        with tab_cls:
+            groups = {
+                "Vehicles": ["aeroplane", "bicycle", "boat", "bus", "car", "motorbike", "train"],
+                "Animals": ["bird", "cat", "cow", "dog", "horse", "sheep"],
+                "Indoor & Objects": ["bottle", "chair", "diningtable", "pottedplant", "sofa", "tvmonitor"],
+                "People": ["person"],
+            }
+            for grp_name, grp_items in groups.items():
+                chips = "".join(f'<span class="pred-chip">{item}</span>' for item in grp_items)
+                st.markdown(f"**{grp_name}**<br>{chips}", unsafe_allow_html=True)
+        with tab_perf:
+            b1, b2, b3, b4 = st.columns(4)
+            b1.metric("YOLOv8n mAP@50", "70.50%")
+            b2.metric("YOLOv8n Precision", "73.77%")
+            b3.metric("MobileNetV2 Micro F1", "62.28%")
+            b4.metric("MobileNetV2 Micro Recall", "63.68%")
 
     st.markdown(
         """
