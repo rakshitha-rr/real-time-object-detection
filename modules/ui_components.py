@@ -227,7 +227,7 @@ def render_studio_hero_banner() -> None:
         </body>
         </html>
         """,
-        height=236,
+        height=268,
     )
 
 
