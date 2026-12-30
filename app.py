@@ -17,214 +17,168 @@ from modules.model_loader import (
     load_yolo_model,
 )
 from modules.ui_components import (
-    render_animated_hero_banner,
     render_animated_mode_illustration,
-    render_snowfall_overlay,
+    render_studio_hero_banner,
 )
 from modules.video_processing import process_uploaded_video
 from modules.webcam import run_webcam_stream
 
 st.set_page_config(
-    page_title="VisionDetect AI • Real-Time Object Detection",
+    page_title="VisionDetect • Real-Time Object Detection",
     page_icon="🎯",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
-# Real web-app SaaS template styling (hides default Streamlit chrome & sidebar clutter)
+# Clean editorial web-app template styling (light studio aesthetic)
 st.markdown(
     """
     <style>
-    /* Hide default Streamlit menu, footer, and sidebar toggle for a real web-app feel */
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
     #MainMenu { visibility: hidden; }
     footer { visibility: hidden; }
     header[data-testid="stHeader"] {
         background: transparent;
-        height: 0.5rem;
+        height: 0.4rem;
     }
     section[data-testid="stSidebar"] { display: none; }
     div[data-testid="collapsedControl"] { display: none; }
 
+    html, body, [class*="css"] {
+        font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+
     .stApp {
-        background:
-            radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.12), transparent 36%),
-            radial-gradient(circle at 88% 14%, rgba(129, 140, 248, 0.12), transparent 36%),
-            radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08), transparent 42%),
-            #090e1a;
+        background: #f8fafc;
+        color: #0f172a;
     }
 
     .block-container {
-        max-width: 1240px;
-        padding-top: 1.25rem;
+        max-width: 1200px;
+        padding-top: 1.1rem;
         padding-bottom: 2.5rem;
     }
 
-    /* Top Web Navbar */
-    .web-navbar {
+    /* Clean Top Navigation Bar */
+    .top-nav {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0.85rem 1.35rem;
+        padding: 0.85rem 1.25rem;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 14px;
-        background: rgba(15, 23, 42, 0.82);
-        backdrop-filter: blur(14px);
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        box-shadow: 0 8px 28px rgba(2, 6, 23, 0.45);
-        margin-bottom: 1.15rem;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        margin-bottom: 1rem;
     }
-    .nav-brand {
+    .brand-wrap {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        gap: 0.7rem;
     }
-    .nav-logo {
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
-        background: linear-gradient(135deg, #0284c7, #6366f1);
+    .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, #0d9488, #4f46e5);
+        color: #ffffff;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.2rem;
-        box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
-    }
-    .nav-title {
-        font-size: 1.08rem;
         font-weight: 800;
-        color: #f8fafc;
-        letter-spacing: -0.01em;
+        font-size: 1rem;
     }
-    .nav-sub {
+    .brand-name {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+    }
+    .brand-tag {
         font-size: 0.76rem;
-        color: #94a3b8;
+        color: #64748b;
     }
-    .nav-pills {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-    }
-    .status-online {
+    .nav-status {
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        padding: 0.32rem 0.8rem;
+        padding: 0.3rem 0.75rem;
         border-radius: 999px;
         font-size: 0.78rem;
         font-weight: 700;
-        color: #6ee7b7;
-        background: rgba(16, 185, 129, 0.14);
-        border: 1px solid rgba(52, 211, 153, 0.38);
+        color: #0f766e;
+        background: #ccfbf1;
+        border: 1px solid #99f6e4;
     }
-    .status-dot {
+    .nav-dot {
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: #34d399;
-        box-shadow: 0 0 8px #34d399;
+        background: #0d9488;
     }
 
-    /* KPI Grid */
-    .kpi-card {
-        background: rgba(15, 23, 42, 0.76);
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(148, 163, 184, 0.16);
-        border-radius: 14px;
-        padding: 1rem 1.15rem;
-        box-shadow: 0 6px 20px rgba(2, 6, 23, 0.35);
-        transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-    .kpi-card:hover {
-        transform: translateY(-2px);
-        border-color: rgba(56, 189, 248, 0.45);
-    }
-    .kpi-label {
-        font-size: 0.73rem;
-        text-transform: uppercase;
-        letter-spacing: 0.07em;
-        color: #94a3b8;
-        font-weight: 700;
-    }
-    .kpi-value {
-        font-size: 1.3rem;
-        font-weight: 800;
-        color: #f8fafc;
-        margin-top: 0.2rem;
-    }
-    .kpi-sub {
-        font-size: 0.8rem;
-        color: #38bdf8;
-        margin-top: 0.15rem;
-    }
-
-    /* Glass Workspace Panel */
-    .toolbar-panel {
-        background: rgba(15, 23, 42, 0.72);
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        border-radius: 14px;
-        padding: 0.75rem 1.1rem;
-        margin: 0.6rem 0 1rem 0;
-    }
-
-    /* Styled Navigation Tabs */
+    /* Segmented Mode Switcher */
     div[role="radiogroup"] {
-        background: rgba(15, 23, 42, 0.8);
-        padding: 0.35rem;
+        background: #ffffff;
+        padding: 0.32rem;
         border-radius: 12px;
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        gap: 0.4rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        gap: 0.35rem;
     }
     div[role="radiogroup"] label {
-        border-radius: 9px !important;
-        padding: 0.45rem 1rem !important;
+        border-radius: 8px !important;
+        padding: 0.4rem 0.95rem !important;
         font-weight: 600 !important;
+        color: #334155 !important;
     }
 
     /* Prediction Chips */
     .pred-chip {
         display: inline-block;
-        padding: 0.34rem 0.82rem;
-        margin: 0.25rem 0.38rem 0.25rem 0;
+        padding: 0.32rem 0.8rem;
+        margin: 0.22rem 0.35rem 0.22rem 0;
         border-radius: 999px;
-        font-size: 0.86rem;
+        font-size: 0.84rem;
         font-weight: 600;
-        color: #ecfdf5;
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(56, 189, 248, 0.22));
-        border: 1px solid rgba(52, 211, 153, 0.5);
+        color: #0f766e;
+        background: #ccfbf1;
+        border: 1px solid #5eead4;
     }
 
     .live-badge {
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        padding: 0.3rem 0.8rem;
+        padding: 0.28rem 0.75rem;
         border-radius: 999px;
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         font-weight: 700;
-        background: rgba(239, 68, 68, 0.18);
-        color: #fca5a5;
-        border: 1px solid rgba(239, 68, 68, 0.45);
+        background: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
         margin-bottom: 0.5rem;
     }
 
-    /* Primary Buttons */
+    /* Primary Action Buttons */
     div.stButton > button[kind="primary"], div.stDownloadButton > button[kind="primary"] {
-        background: linear-gradient(135deg, #0284c7, #6366f1);
+        background: linear-gradient(135deg, #0d9488, #4f46e5);
         border: none;
         color: #ffffff;
         font-weight: 600;
         border-radius: 10px;
-        box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+        box-shadow: 0 4px 12px rgba(13, 148, 136, 0.24);
     }
     div.stButton > button[kind="primary"]:hover, div.stDownloadButton > button[kind="primary"]:hover {
-        background: linear-gradient(135deg, #0ea5e9, #818cf8);
-        box-shadow: 0 6px 20px rgba(56, 189, 248, 0.45);
+        background: linear-gradient(135deg, #0f766e, #4338ca);
     }
 
-    /* Footer */
+    /* Clean Footer */
     .web-footer {
         margin-top: 2.5rem;
         padding-top: 1rem;
-        border-top: 1px solid rgba(148, 163, 184, 0.16);
+        border-top: 1px solid #e2e8f0;
         display: flex;
         justify-content: space-between;
         color: #64748b;
@@ -256,75 +210,25 @@ def get_pipeline_module():
     return load_prediction_pipeline()
 
 
-def render_navbar_and_hero(status: ArtifactStatus) -> None:
-    """Render top SaaS web navbar, animated hero banner, and KPI strip."""
-    status_label = "Models Online" if status.all_ready else "Standby Mode"
+def render_header(status: ArtifactStatus) -> None:
+    """Render top navigation bar and editorial split hero."""
+    status_label = "Models Ready" if status.all_ready else "Standby Mode"
     st.markdown(
         f"""
-        <div class="web-navbar">
-            <div class="nav-brand">
-                <div class="nav-logo">🎯</div>
+        <div class="top-nav">
+            <div class="brand-wrap">
+                <div class="brand-mark">VD</div>
                 <div>
-                    <div class="nav-title">VisionDetect AI</div>
-                    <div class="nav-sub">Real-Time Object Detection &amp; Classification Platform</div>
+                    <div class="brand-name">VisionDetect</div>
+                    <div class="brand-tag">Real-Time Object Detection &amp; Classification</div>
                 </div>
             </div>
-            <div class="nav-pills">
-                <span class="status-online"><span class="status-dot"></span>{status_label}</span>
-            </div>
+            <div class="nav-status"><span class="nav-dot"></span>{status_label}</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-
-    render_animated_hero_banner()
-
-    k1, k2, k3, k4 = st.columns(4)
-    with k1:
-        st.markdown(
-            """
-            <div class="kpi-card">
-                <div class="kpi-label">Object Detector</div>
-                <div class="kpi-value">YOLOv8n</div>
-                <div class="kpi-sub">mAP@50: 70.50% • 2.8 ms/img</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with k2:
-        st.markdown(
-            """
-            <div class="kpi-card">
-                <div class="kpi-label">Image Classifier</div>
-                <div class="kpi-value">MobileNetV2</div>
-                <div class="kpi-sub">Micro F1: 62.28% • 224×224 RGB</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with k3:
-        st.markdown(
-            """
-            <div class="kpi-card">
-                <div class="kpi-label">Dataset Scope</div>
-                <div class="kpi-value">20 Categories</div>
-                <div class="kpi-sub">PASCAL VOC 2007 Benchmark</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with k4:
-        st.markdown(
-            """
-            <div class="kpi-card">
-                <div class="kpi-label">Thresholding</div>
-                <div class="kpi-value">Class-Tuned</div>
-                <div class="kpi-sub">20 Validation-Optimized Cutoffs</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
+    render_studio_hero_banner()
 
 
 def render_missing_artifacts_notice(status: ArtifactStatus) -> None:
@@ -340,17 +244,17 @@ def render_missing_artifacts_notice(status: ArtifactStatus) -> None:
             st.markdown(f"- `{item}`")
 
 
-def render_top_controls() -> tuple[str, float, float, int, bool]:
-    """Render the horizontal web-app mode switcher and compact control bar."""
-    nav_col, ctrl_col1, ctrl_col2, ctrl_col3 = st.columns([2.4, 1.5, 0.9, 0.7])
+def render_workspace_bar() -> tuple[str, float, float, int]:
+    """Render the horizontal mode switcher and confidence slider."""
+    nav_col, conf_col = st.columns([2.2, 1.3])
     with nav_col:
         section = st.radio(
             "Workspace Mode",
-            options=["🖼️ Image Detection", "📹 Live Webcam", "🎬 Video Detection"],
+            options=["Image Analysis", "Live Camera", "Video Processing"],
             horizontal=True,
             label_visibility="collapsed",
         )
-    with ctrl_col1:
+    with conf_col:
         conf_threshold = st.slider(
             "Detection Confidence",
             min_value=0.05,
@@ -358,13 +262,7 @@ def render_top_controls() -> tuple[str, float, float, int, bool]:
             value=0.25,
             step=0.05,
         )
-    with ctrl_col2:
-        snow_enabled = st.toggle("Snowfall ❄️", value=True)
-    with ctrl_col3:
-        if st.button("Celebrate 🎉", use_container_width=True):
-            st.snow()
-
-    return section, conf_threshold, 0.35, 0, snow_enabled
+    return section, conf_threshold, 0.35, 0
 
 
 def render_image_detection_page(
@@ -372,11 +270,6 @@ def render_image_detection_page(
     iou_threshold: float,
 ) -> None:
     """Feature A: Image Upload, YOLOv8n Detection, and MobileNetV2 Classification."""
-    st.markdown("### 🖼️ Image Upload & Analysis")
-    st.caption(
-        "Upload a JPG, JPEG, or PNG image for YOLOv8n bounding-box detection and MobileNetV2 classification."
-    )
-
     uploaded_file = st.file_uploader(
         "Upload an image (JPG, JPEG, PNG)",
         type=["jpg", "jpeg", "png"],
@@ -425,7 +318,7 @@ def render_image_detection_page(
     res_col1, res_col2 = st.columns(2)
 
     with res_col1:
-        st.markdown("#### 📦 Object Detection (YOLOv8n)")
+        st.markdown("#### Object Detection (YOLOv8n)")
         if yolo_model is None:
             st.info("YOLOv8n model not loaded.")
         elif not result.detections:
@@ -456,7 +349,7 @@ def render_image_detection_page(
             )
 
     with res_col2:
-        st.markdown("#### 🏷️ Image Classification (MobileNetV2)")
+        st.markdown("#### Image Classification (MobileNetV2)")
         if mobilenet_model is None or thresholds is None:
             st.info("MobileNetV2 model or optimized thresholds not loaded.")
         elif not result.classifications:
@@ -501,18 +394,13 @@ def render_webcam_page(
     camera_index: int,
 ) -> None:
     """Feature B: Live Webcam Detection (Browser Camera for Cloud + OpenCV for Localhost)."""
-    st.markdown("### 📹 Live Webcam Detection")
-    st.caption(
-        "Use Browser Camera on Streamlit Cloud / mobile, or Local OpenCV Stream when running locally."
-    )
-
     yolo_model, yolo_err = get_yolo_model()
     if yolo_err or yolo_model is None:
         st.error(yolo_err or "YOLOv8n model is required for live webcam detection.")
         return
 
     cam_mode = st.radio(
-        "Camera Mode",
+        "Camera Source",
         options=["Browser Camera (Cloud & Mobile)", "Local OpenCV Stream (Localhost Only)"],
         horizontal=True,
     )
@@ -570,10 +458,10 @@ def render_webcam_page(
 
     ctrl_col1, ctrl_col2 = st.columns([1, 1])
     with ctrl_col1:
-        if st.button("▶ Start Webcam", type="primary", use_container_width=True):
+        if st.button("Start Webcam", type="primary", use_container_width=True):
             st.session_state["webcam_running"] = True
     with ctrl_col2:
-        if st.button("⏹ Stop Webcam", use_container_width=True):
+        if st.button("Stop Webcam", use_container_width=True):
             st.session_state["webcam_running"] = False
 
     if st.session_state.get("webcam_running", False):
@@ -603,11 +491,6 @@ def render_video_detection_page(
     iou_threshold: float,
 ) -> None:
     """Feature C: Video Upload, Frame-by-Frame Detection, and Download."""
-    st.markdown("### 🎬 Video Upload & Detection")
-    st.caption(
-        "Upload an MP4, AVI, or MOV video to run frame-by-frame YOLOv8n detection and export the annotated MP4."
-    )
-
     yolo_model, yolo_err = get_yolo_model()
     if yolo_err or yolo_model is None:
         st.error(yolo_err or "YOLOv8n model is required for video detection.")
@@ -624,17 +507,17 @@ def render_video_detection_page(
         return
 
     c1, c2, c3 = st.columns(3)
-    start_clicked = c1.button("▶ Start Processing", type="primary", use_container_width=True)
+    start_clicked = c1.button("Start Processing", type="primary", use_container_width=True)
     pause_label = (
-        "⏯ Resume Processing"
+        "Resume Processing"
         if st.session_state.get("video_processing_paused", False)
-        else "⏸ Pause Processing"
+        else "Pause Processing"
     )
     if c2.button(pause_label, use_container_width=True):
         st.session_state["video_processing_paused"] = not st.session_state.get(
             "video_processing_paused", False
         )
-    if c3.button("⏹ Stop Processing", use_container_width=True):
+    if c3.button("Stop Processing", use_container_width=True):
         st.session_state["video_processing_active"] = False
         st.session_state["video_processing_paused"] = False
 
@@ -662,7 +545,7 @@ def render_video_detection_page(
     summary = st.session_state.get("last_video_summary")
     if summary is not None:
         st.divider()
-        st.markdown("#### 📊 Processing Summary")
+        st.markdown("#### Processing Summary")
         m1, m2, m3 = st.columns(3)
         m1.metric("Frames Processed", f"{summary.processed_frames}")
         m2.metric("Resolution", f"{summary.width} × {summary.height}")
@@ -691,7 +574,7 @@ def render_video_detection_page(
             video_bytes = Path(summary.output_path).read_bytes()
             st.video(video_bytes)
             st.download_button(
-                label="⬇ Download Processed Video",
+                label="Download Processed Video",
                 data=video_bytes,
                 file_name=Path(summary.output_path).name,
                 mime="video/mp4",
@@ -702,24 +585,23 @@ def render_video_detection_page(
 
 def main() -> None:
     status = check_artifacts_status()
-    render_navbar_and_hero(status)
+    render_header(status)
     render_missing_artifacts_notice(status)
 
-    section, conf_threshold, iou_threshold, camera_index, snow_enabled = render_top_controls()
-    render_snowfall_overlay(enabled=snow_enabled)
+    section, conf_threshold, iou_threshold, camera_index = render_workspace_bar()
 
     st.divider()
-    if section == "🖼️ Image Detection":
+    if section == "Image Analysis":
         render_image_detection_page(conf_threshold, iou_threshold)
-    elif section == "📹 Live Webcam":
+    elif section == "Live Camera":
         render_webcam_page(conf_threshold, iou_threshold, camera_index)
-    elif section == "🎬 Video Detection":
+    elif section == "Video Processing":
         render_video_detection_page(conf_threshold, iou_threshold)
 
     st.markdown(
         """
         <div class="web-footer">
-            <span>VisionDetect AI • Real-Time Object Detection &amp; Classification System</span>
+            <span>VisionDetect • Real-Time Object Detection &amp; Classification System</span>
             <span>YOLOv8n + MobileNetV2 • PASCAL VOC 2007</span>
         </div>
         """,
