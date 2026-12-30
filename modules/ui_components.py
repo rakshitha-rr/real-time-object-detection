@@ -1,4 +1,4 @@
-"""Interactive SVG viewfinder and editorial UI components for VisionDetect."""
+"""Editorial hero, stylized mascot character, and tilted showcase cards inspired by Goated Advent."""
 
 from __future__ import annotations
 
@@ -6,280 +6,342 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 
-def render_studio_hero_banner() -> None:
-    """Render a vibrant split hero banner with an interactive clickable detection viewfinder."""
+def render_editorial_hero(theme_mode: str = "Heat") -> None:
+    """Render a dramatic editorial hero with overlapping mascot, floating CV tiles, and arched card fan."""
+    is_heat = theme_mode == "Heat"
+    accent = "#F04E37" if is_heat else "#38BDF8"
+    accent_soft = "#FF7A59" if is_heat else "#818CF8"
+    glow_rgb = "240, 78, 55" if is_heat else "56, 189, 248"
+    bg_base = "#0D0A0B" if is_heat else "#090F1A"
+    band_bg = "#2A0D0A" if is_heat else "#0F223A"
+    goggle_color = "#FF6B4A" if is_heat else "#38BDF8"
+
     components.html(
-        """
+        f"""
         <!DOCTYPE html>
         <html>
         <head>
-        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <style>
-            * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
-            body { background: transparent; overflow: hidden; }
-            .hero {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 28px;
-                padding: 26px 30px;
-                border-radius: 20px;
-                background: linear-gradient(135deg, #ffffff 0%, #ecfeff 45%, #eef2ff 100%);
-                border: 1px solid #cbd5e1;
-                box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
-            }
-            .left { max-width: 58%; }
-            .eyebrow {
-                display: inline-flex;
-                align-items: center;
-                gap: 7px;
-                padding: 5px 12px;
-                border-radius: 999px;
-                font-size: 11px;
-                font-weight: 700;
-                letter-spacing: 0.07em;
-                text-transform: uppercase;
-                color: #0f766e;
-                background: linear-gradient(135deg, #ccfbf1, #e0e7ff);
-                border: 1px solid #99f6e4;
-                margin-bottom: 12px;
-            }
-            .dot {
-                width: 7px;
-                height: 7px;
-                border-radius: 50%;
-                background: #0d9488;
-                animation: pulse 1.6s ease-in-out infinite;
-            }
-            @keyframes pulse {
-                0%, 100% { transform: scale(1); opacity: 1; }
-                50% { transform: scale(1.45); opacity: 0.45; }
-            }
-            h1 {
-                font-size: 30px;
-                font-weight: 800;
-                line-height: 1.15;
-                color: #0f172a;
-                letter-spacing: -0.025em;
-                margin-bottom: 10px;
-            }
-            .accent {
-                background: linear-gradient(90deg, #0d9488, #4f46e5);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-            }
-            p {
+            * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+            body {{
+                background: transparent;
+                font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+                overflow: hidden;
+            }}
+            .stage {{
+                position: relative;
+                border-radius: 24px;
+                background:
+                    radial-gradient(ellipse 65% 55% at 50% 38%, rgba({glow_rgb}, 0.34), transparent 72%),
+                    linear-gradient(180deg, {bg_base} 0%, #140D0E 78%, {band_bg} 100%);
+                border: 1px solid rgba({glow_rgb}, 0.28);
+                padding: 24px 28px 26px 28px;
+                color: #FFFFFF;
+                overflow: hidden;
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+            }}
+            /* Subtle twinkling 4-point stars */
+            .star {{
+                position: absolute;
+                color: {accent_soft};
                 font-size: 14px;
-                color: #475569;
-                line-height: 1.55;
-                margin-bottom: 16px;
-            }
-            .specs {
+                opacity: 0.7;
+                animation: twinkle 3s ease-in-out infinite;
+                pointer-events: none;
+            }}
+            @keyframes twinkle {{
+                0%, 100% {{ transform: scale(0.85) rotate(0deg); opacity: 0.35; }}
+                50% {{ transform: scale(1.25) rotate(18deg); opacity: 0.95; }}
+            }}
+
+            .top-meta {{
                 display: flex;
-                flex-wrap: wrap;
-                gap: 8px;
-            }
-            .spec-pill {
-                padding: 6px 12px;
-                border-radius: 10px;
-                font-size: 12px;
-                font-weight: 700;
-                color: #1e293b;
-                background: #ffffff;
-                border: 1px solid #cbd5e1;
-                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-            }
-            .right-wrap {
-                flex-shrink: 0;
-                width: 310px;
-                background: #0f172a;
-                border-radius: 16px;
-                padding: 10px;
-                border: 1px solid #334155;
-                box-shadow: 0 16px 32px rgba(15, 23, 42, 0.22);
-            }
-            .vf-bar {
+                justify-content: space-between;
+                align-items: center;
+                font-size: 11.5px;
+                color: rgba(255, 255, 255, 0.72);
+                letter-spacing: 0.04em;
+                margin-bottom: 10px;
+            }}
+            .pill-tag {{
+                padding: 4px 12px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.07);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                font-weight: 600;
+            }}
+            .pill-tag b {{ color: {accent_soft}; }}
+
+            /* Editorial Headline + Overlapping Mascot */
+            .headline-zone {{
+                position: relative;
+                text-align: center;
+                padding: 6px 0 4px 0;
+            }}
+            .hero-title {{
+                font-family: 'Instrument Serif', Georgia, serif;
+                font-style: italic;
+                font-size: 54px;
+                line-height: 0.98;
+                font-weight: 400;
+                letter-spacing: -0.02em;
+                color: #FFFFFF;
+                position: relative;
+                z-index: 2;
+            }}
+            .hero-title .starburst {{
+                display: inline-block;
+                color: {accent};
+                font-style: normal;
+                margin: 0 6px;
+                animation: spinStar 12s linear infinite;
+            }}
+            @keyframes spinStar {{
+                from {{ transform: rotate(0deg); }}
+                to {{ transform: rotate(360deg); }}
+            }}
+            .hero-sub {{
+                margin-top: 8px;
+                font-size: 13.5px;
+                color: rgba(255, 255, 255, 0.75);
+                font-weight: 500;
+            }}
+            .hero-sub em {{
+                font-family: 'Instrument Serif', Georgia, serif;
+                font-style: italic;
+                font-size: 17px;
+                color: {accent_soft};
+            }}
+
+            /* Floating 3D-style CV Tool Tiles */
+            .mascot-stage {{
+                position: relative;
                 display: flex;
                 align-items: center;
-                justify-content: space-between;
-                margin-bottom: 8px;
-                padding: 0 4px;
-            }
-            .vf-title {
-                color: #94a3b8;
-                font-size: 11px;
-                font-weight: 700;
-                letter-spacing: 0.05em;
-                text-transform: uppercase;
-            }
-            .vf-btns {
+                justify-content: center;
+                margin: 8px auto 10px auto;
+                height: 126px;
+            }}
+            .float-tile {{
+                position: absolute;
+                width: 46px;
+                height: 46px;
+                border-radius: 12px;
+                background: linear-gradient(145deg, #241C1E, #120E0F);
+                border: 1px solid rgba({glow_rgb}, 0.45);
+                box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45);
                 display: flex;
-                gap: 6px;
-            }
-            .vf-btn {
-                border: 1px solid #334155;
-                background: #1e293b;
-                color: #e2e8f0;
-                font-size: 10.5px;
-                font-weight: 600;
-                padding: 3px 8px;
-                border-radius: 6px;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                font-size: 10px;
+                font-weight: 800;
+                color: #FFFFFF;
+                animation: floatTile 4.2s ease-in-out infinite;
+            }}
+            .float-tile span {{ font-size: 15px; margin-bottom: 1px; }}
+            .t1 {{ left: 14%; top: 10px; transform: rotate(-12deg); animation-delay: 0s; }}
+            .t2 {{ left: 26%; bottom: 8px; transform: rotate(8deg); animation-delay: 0.7s; }}
+            .t3 {{ right: 26%; bottom: 8px; transform: rotate(-9deg); animation-delay: 1.2s; }}
+            .t4 {{ right: 14%; top: 10px; transform: rotate(13deg); animation-delay: 1.8s; }}
+            @keyframes floatTile {{
+                0%, 100% {{ transform: translateY(0px) rotate(-6deg); }}
+                50% {{ transform: translateY(-8px) rotate(6deg); }}
+            }}
+
+            .owl-wrap {{
+                position: relative;
+                z-index: 3;
+                animation: owlBob 3.6s ease-in-out infinite;
+            }}
+            @keyframes owlBob {{
+                0%, 100% {{ transform: translateY(0px); }}
+                50% {{ transform: translateY(-6px); }}
+            }}
+
+            /* Crosshair Hairline Divider (+ --- +) */
+            .crosshair-line {{
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin: 8px 0 14px 0;
+                color: rgba(255, 255, 255, 0.42);
+                font-size: 13px;
+                font-family: monospace;
+            }}
+            .crosshair-line .line {{
+                flex: 1;
+                height: 1px;
+                background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+            }}
+
+            /* Arched / Tilted Feature Card Fan */
+            .fan-row {{
+                display: flex;
+                justify-content: center;
+                align-items: flex-end;
+                gap: 14px;
+                padding-top: 6px;
+            }}
+            .fan-card {{
+                width: 175px;
+                padding: 13px 14px;
+                border-radius: 16px;
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03));
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                backdrop-filter: blur(10px);
+                text-align: center;
+                transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
                 cursor: pointer;
-                transition: all 0.15s ease;
-            }
-            .vf-btn:hover, .vf-btn.active {
-                background: #0d9488;
-                border-color: #14b8a6;
-                color: #ffffff;
-            }
-            .scan-line {
-                animation: scanY 2.8s ease-in-out infinite;
-            }
-            @keyframes scanY {
-                0%, 100% { transform: translateY(-42px); opacity: 0.35; }
-                50% { transform: translateY(42px); opacity: 0.95; }
-            }
+            }}
+            .fan-card:hover {{
+                transform: translateY(-8px) scale(1.04) !important;
+                border-color: {accent};
+                box-shadow: 0 14px 28px rgba({glow_rgb}, 0.28);
+            }}
+            .fan-card.c1 {{ transform: rotate(-4deg) translateY(8px); }}
+            .fan-card.c2 {{
+                transform: translateY(-4px);
+                background: linear-gradient(160deg, rgba({glow_rgb}, 0.26), rgba(20, 14, 16, 0.9));
+                border-color: rgba({glow_rgb}, 0.6);
+            }}
+            .fan-card.c3 {{ transform: rotate(4deg) translateY(8px); }}
+            .fan-card.c4 {{ transform: rotate(7deg) translateY(14px); }}
+            .fan-card.c0 {{ transform: rotate(-7deg) translateY(14px); }}
+            .fan-day {{
+                display: inline-block;
+                font-size: 10px;
+                font-weight: 700;
+                color: {accent_soft};
+                margin-bottom: 4px;
+                letter-spacing: 0.05em;
+            }}
+            .fan-icon {{ font-size: 22px; margin-bottom: 4px; }}
+            .fan-name {{ font-size: 13px; font-weight: 700; color: #FFFFFF; }}
+            .fan-desc {{ font-size: 10.5px; color: rgba(255,255,255,0.65); margin-top: 2px; }}
         </style>
         </head>
         <body>
-            <div class="hero">
-                <div class="left">
-                    <div class="eyebrow"><span class="dot"></span> PASCAL VOC 2007 • DUAL-MODEL VISION SUITE</div>
-                    <h1>Real-Time <span class="accent">Object Detection</span> &amp; Classification</h1>
-                    <p>Analyze images, stream live camera frames, or process videos with <strong>YOLOv8n</strong> bounding-box localization and <strong>MobileNetV2</strong> threshold-optimized classification.</p>
-                    <div class="specs">
-                        <span class="spec-pill">⚡ YOLOv8n • 70.5% mAP@50</span>
-                        <span class="spec-pill">🧠 MobileNetV2 • 62.3% F1</span>
-                        <span class="spec-pill">🏷️ 20 VOC Classes</span>
+            <div class="stage">
+                <div class="star" style="top:14%;left:8%;animation-delay:0.2s;">✦</div>
+                <div class="star" style="top:22%;right:10%;animation-delay:1.1s;">✦</div>
+                <div class="star" style="bottom:36%;left:18%;animation-delay:1.9s;">✦</div>
+                <div class="star" style="bottom:34%;right:17%;animation-delay:0.6s;">✦</div>
+
+                <div class="top-meta">
+                    <span class="pill-tag">( <b>PASCAL VOC 2007</b> )</span>
+                    <span class="pill-tag">VISIONDETECT ✦ <b>20 CLASSES</b></span>
+                    <span class="pill-tag">( <b>YOLOv8n + MobileNetV2</b> )</span>
+                </div>
+
+                <div class="headline-zone">
+                    <div class="hero-title">Vision <span class="starburst">✳</span> Detect</div>
+                    <div class="hero-sub">Real-time object detection with a touch of <em>everyday magic</em></div>
+                </div>
+
+                <div class="mascot-stage">
+                    <div class="float-tile t1"><span>📦</span>YOLO</div>
+                    <div class="float-tile t2"><span>🧠</span>MNet</div>
+                    <div class="float-tile t3"><span>🎯</span>0.25</div>
+                    <div class="float-tile t4"><span>⚡</span>CV2</div>
+
+                    <!-- Stylized Cyber-Owl Vision Mascot with Glowing Goggles -->
+                    <div class="owl-wrap">
+                        <svg width="130" height="120" viewBox="0 0 130 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Body -->
+                            <ellipse cx="65" cy="72" rx="38" ry="38" fill="#23191B" stroke="{accent_soft}" stroke-width="2.2"/>
+                            <!-- Ear tufts (breaking silhouette like horns) -->
+                            <path d="M34 42 L22 14 L48 32 Z" fill="#2E2022" stroke="{accent}" stroke-width="2"/>
+                            <path d="M96 42 L108 14 L82 32 Z" fill="#2E2022" stroke="{accent}" stroke-width="2"/>
+                            <!-- Chest feathers -->
+                            <ellipse cx="65" cy="86" rx="22" ry="18" fill="#322326"/>
+                            <!-- Cyber Goggles Frame -->
+                            <rect x="28" y="42" width="32" height="24" rx="10" fill="#0F0B0C" stroke="{goggle_color}" stroke-width="2.5"/>
+                            <rect x="70" y="42" width="32" height="24" rx="10" fill="#0F0B0C" stroke="{goggle_color}" stroke-width="2.5"/>
+                            <line x1="60" y1="53" x2="70" y2="53" stroke="{goggle_color}" stroke-width="3"/>
+                            <!-- Glowing Eyes -->
+                            <circle cx="44" cy="54" r="6" fill="{goggle_color}"/>
+                            <circle cx="86" cy="54" r="6" fill="{goggle_color}"/>
+                            <circle cx="46" cy="52" r="2" fill="#FFFFFF"/>
+                            <circle cx="88" cy="52" r="2" fill="#FFFFFF"/>
+                            <!-- Beak -->
+                            <polygon points="65,61 59,70 71,70" fill="#F59E0B"/>
+                            <!-- Little wings -->
+                            <path d="M27 68 C16 74, 18 92, 30 94" stroke="{accent_soft}" stroke-width="2.5" stroke-linecap="round"/>
+                            <path d="M103 68 C114 74, 112 92, 100 94" stroke="{accent_soft}" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>
                     </div>
                 </div>
-                <div class="right-wrap">
-                    <div class="vf-bar">
-                        <span class="vf-title">Interactive Preview</span>
-                        <div class="vf-btns">
-                            <button class="vf-btn active" id="btn-street" onclick="setScene('street')">Street</button>
-                            <button class="vf-btn" id="btn-room" onclick="setScene('room')">Indoor</button>
-                            <button class="vf-btn active" id="btn-boxes" onclick="toggleBoxes()">Boxes: ON</button>
-                        </div>
+
+                <div class="crosshair-line">
+                    <span>+</span><div class="line"></div><span>( SELECT A MODE BELOW )</span><div class="line"></div><span>+</span>
+                </div>
+
+                <div class="fan-row">
+                    <div class="fan-card c0">
+                        <div class="fan-day">( 01 )</div>
+                        <div class="fan-icon">⚡</div>
+                        <div class="fan-name">YOLOv8n</div>
+                        <div class="fan-desc">70.5% mAP@50</div>
                     </div>
-                    <svg id="vf-svg" width="290" height="134" viewBox="0 0 290 134" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect width="290" height="134" rx="10" fill="#111827"/>
-                        <!-- Scene 1: Street -->
-                        <g id="scene-street">
-                            <line x1="12" y1="108" x2="278" y2="108" stroke="#334155" stroke-width="1.5"/>
-                            <rect x="34" y="72" width="84" height="30" rx="7" fill="#334155"/>
-                            <rect x="50" y="58" width="48" height="18" rx="5" fill="#475569"/>
-                            <circle cx="54" cy="104" r="7" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
-                            <circle cx="98" cy="104" r="7" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
-                            <circle cx="212" cy="48" r="10" fill="#475569"/>
-                            <rect x="200" y="60" width="24" height="44" rx="6" fill="#334155"/>
-                            <g class="det-box">
-                                <rect x="28" y="52" width="96" height="60" rx="4" stroke="#14b8a6" stroke-width="2" stroke-dasharray="5 3"/>
-                                <rect x="28" y="36" width="60" height="16" rx="3" fill="#14b8a6"/>
-                                <text x="33" y="47" fill="#0f172a" font-size="9.5" font-weight="700">car 0.94</text>
-                            </g>
-                            <g class="det-box">
-                                <rect x="192" y="34" width="40" height="74" rx="4" stroke="#818cf8" stroke-width="2"/>
-                                <rect x="192" y="18" width="70" height="16" rx="3" fill="#818cf8"/>
-                                <text x="197" y="29" fill="#ffffff" font-size="9.5" font-weight="700">person 0.91</text>
-                            </g>
-                        </g>
-                        <!-- Scene 2: Indoor -->
-                        <g id="scene-room" style="display:none;">
-                            <line x1="12" y1="108" x2="278" y2="108" stroke="#334155" stroke-width="1.5"/>
-                            <rect x="32" y="66" width="92" height="38" rx="6" fill="#334155"/>
-                            <rect x="38" y="54" width="80" height="16" rx="4" fill="#475569"/>
-                            <rect x="172" y="42" width="74" height="46" rx="4" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-                            <rect x="202" y="88" width="14" height="16" fill="#475569"/>
-                            <g class="det-box">
-                                <rect x="26" y="48" width="104" height="60" rx="4" stroke="#f59e0b" stroke-width="2"/>
-                                <rect x="26" y="32" width="64" height="16" rx="3" fill="#f59e0b"/>
-                                <text x="31" y="43" fill="#0f172a" font-size="9.5" font-weight="700">sofa 0.89</text>
-                            </g>
-                            <g class="det-box">
-                                <rect x="166" y="36" width="86" height="72" rx="4" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3"/>
-                                <rect x="166" y="20" width="82" height="16" rx="3" fill="#38bdf8"/>
-                                <text x="171" y="31" fill="#0f172a" font-size="9.5" font-weight="700">tvmonitor 0.92</text>
-                            </g>
-                        </g>
-                        <line class="scan-line" x1="12" y1="67" x2="278" y2="67" stroke="#2dd4bf" stroke-width="1.5" opacity="0.75"/>
-                    </svg>
+                    <div class="fan-card c1">
+                        <div class="fan-day">( 02 )</div>
+                        <div class="fan-icon">🖼️</div>
+                        <div class="fan-name">Image Scan</div>
+                        <div class="fan-desc">Boxes + Labels</div>
+                    </div>
+                    <div class="fan-card c2">
+                        <div class="fan-day">( 03 )</div>
+                        <div class="fan-icon">📹</div>
+                        <div class="fan-name">Live Vision</div>
+                        <div class="fan-desc">Cloud &amp; Local Cam</div>
+                    </div>
+                    <div class="fan-card c3">
+                        <div class="fan-day">( 04 )</div>
+                        <div class="fan-icon">🎬</div>
+                        <div class="fan-name">Video Studio</div>
+                        <div class="fan-desc">Frame Export</div>
+                    </div>
+                    <div class="fan-card c4">
+                        <div class="fan-day">( 05 )</div>
+                        <div class="fan-icon">🧠</div>
+                        <div class="fan-name">MobileNetV2</div>
+                        <div class="fan-desc">62.3% Micro F1</div>
+                    </div>
                 </div>
             </div>
-            <script>
-                let boxesOn = true;
-                function setScene(name) {
-                    document.getElementById('scene-street').style.display = name === 'street' ? 'inline' : 'none';
-                    document.getElementById('scene-room').style.display = name === 'room' ? 'inline' : 'none';
-                    document.getElementById('btn-street').classList.toggle('active', name === 'street');
-                    document.getElementById('btn-room').classList.toggle('active', name === 'room');
-                }
-                function toggleBoxes() {
-                    boxesOn = !boxesOn;
-                    document.querySelectorAll('.det-box').forEach(el => {
-                        el.style.display = boxesOn ? 'inline' : 'none';
-                    });
-                    const btn = document.getElementById('btn-boxes');
-                    btn.textContent = boxesOn ? 'Boxes: ON' : 'Boxes: OFF';
-                    btn.classList.toggle('active', boxesOn);
-                }
-            </script>
         </body>
         </html>
         """,
-        height=268,
+        height=445,
     )
 
 
-def render_animated_mode_illustration(mode: str) -> None:
-    """Render a clean, light-mode animated SVG empty-state card."""
+def render_animated_mode_illustration(mode: str, theme_mode: str = "Heat") -> None:
+    """Render a styled editorial empty-state card matching Heat/Chill theme."""
+    accent = "#F04E37" if theme_mode == "Heat" else "#38BDF8"
     if mode == "image":
-        title = "Upload an image to analyze"
-        subtitle = "Supports JPG, JPEG, and PNG • Runs YOLOv8n + MobileNetV2 simultaneously"
-        svg = """
-        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="8" y="10" width="48" height="44" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
-            <circle cx="24" cy="25" r="5" fill="#f59e0b"/>
-            <path d="M14 45 L27 32 L36 41 L43 34 L50 45 Z" fill="#14b8a6" opacity="0.75"/>
-            <rect x="12" y="16" width="40" height="2.5" rx="1.25" fill="#0d9488">
-                <animate attributeName="y" values="16;46;16" dur="2.6s" repeatCount="indefinite"/>
-            </rect>
-        </svg>
-        """
+        title = "( Image Analysis ) Upload a photo to inspect"
+        subtitle = "Supports JPG, JPEG, PNG • Runs YOLOv8n localization & MobileNetV2 classification"
+        icon = "🖼️"
     elif mode == "webcam":
-        title = "Camera feed is ready"
-        subtitle = "Use Browser Camera for deployed web access, or Local OpenCV Stream on localhost"
-        svg = """
-        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="10" y="18" width="34" height="28" rx="7" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
-            <path d="M44 26 L55 19 V45 L44 38 Z" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
-            <circle cx="27" cy="32" r="7" fill="#ffffff" stroke="#0d9488" stroke-width="2"/>
-            <circle cx="27" cy="32" r="3.5" fill="#0d9488">
-                <animate attributeName="r" values="2.5;4.5;2.5" dur="1.7s" repeatCount="indefinite"/>
-            </circle>
-        </svg>
-        """
+        title = "( Live Camera ) Ready to capture"
+        subtitle = "Use Browser Camera on Streamlit Cloud, or Local OpenCV Stream on localhost"
+        icon = "📹"
     else:
-        title = "Upload a video for frame-by-frame detection"
-        subtitle = "Supports MP4, AVI, and MOV • Preserves resolution & exports annotated MP4"
-        svg = """
-        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="8" y="12" width="48" height="40" rx="9" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
-            <polygon points="27,23 27,41 42,32" fill="#0d9488">
-                <animate attributeName="opacity" values="0.6;1;0.6" dur="1.8s" repeatCount="indefinite"/>
-            </polygon>
-        </svg>
-        """
+        title = "( Video Studio ) Upload a clip to process"
+        subtitle = "Supports MP4, AVI, MOV • Preserves resolution & exports annotated MP4"
+        icon = "🎬"
 
     st.markdown(
         f"""
-        <div style="display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:14px;
-                    background:#ffffff;border:1px dashed #cbd5e1;margin-top:8px;
-                    box-shadow:0 4px 14px rgba(15,23,42,0.04);">
-            <div style="flex-shrink:0;">{svg}</div>
+        <div style="display:flex;align-items:center;gap:16px;padding:18px 22px;border-radius:16px;
+                    background:rgba(255,255,255,0.04);border:1px dashed {accent};margin-top:8px;">
+            <div style="font-size:2rem;line-height:1;">{icon}</div>
             <div>
-                <div style="font-size:1rem;font-weight:700;color:#0f172a;">{title}</div>
-                <div style="font-size:0.86rem;color:#64748b;margin-top:2px;">{subtitle}</div>
+                <div style="font-size:1rem;font-weight:700;color:#FFFFFF;">{title}</div>
+                <div style="font-size:0.86rem;color:rgba(255,255,255,0.68);margin-top:3px;">{subtitle}</div>
             </div>
         </div>
         """,
