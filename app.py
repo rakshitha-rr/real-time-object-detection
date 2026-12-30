@@ -274,10 +274,10 @@ def render_missing_artifacts_notice(status: ArtifactStatus) -> None:
             st.markdown(f"- `{item}`")
 
 
-def render_sidebar(status: ArtifactStatus) -> tuple[str, float, float, int, bool]:
-    """Render navigation, model status, and inference controls in the sidebar."""
+def render_sidebar() -> tuple[str, float, float, int, bool]:
+    """Render clean navigation and presentation controls in the sidebar."""
     st.sidebar.markdown("## 🎯 Vision Control Panel")
-    st.sidebar.caption("Navigate modes & tune inference parameters")
+    st.sidebar.caption("Choose a detection mode")
 
     section = st.sidebar.radio(
         "Select Mode",
@@ -286,52 +286,21 @@ def render_sidebar(status: ArtifactStatus) -> tuple[str, float, float, int, bool
     )
 
     st.sidebar.divider()
-    st.sidebar.subheader("Inference Settings")
     conf_threshold = st.sidebar.slider(
-        "YOLO Confidence Threshold",
+        "Detection Confidence",
         min_value=0.05,
         max_value=0.95,
         value=0.25,
         step=0.05,
     )
-    iou_threshold = st.sidebar.slider(
-        "YOLO IoU Threshold",
-        min_value=0.10,
-        max_value=0.95,
-        value=0.35,
-        step=0.05,
-    )
-    camera_index = int(
-        st.sidebar.number_input(
-            "Webcam Device Index",
-            min_value=0,
-            max_value=10,
-            value=0,
-            step=1,
-        )
-    )
+    iou_threshold = 0.35
+    camera_index = 0
 
     st.sidebar.divider()
-    st.sidebar.subheader("System Status")
-    checks = [
-        ("YOLOv8n (`yolov8n_voc2007.pt`)", status.yolo_exists),
-        ("MobileNetV2 (`mobilenetv2_finetuned.keras`)", status.mobilenet_exists),
-        ("Thresholds (`optimized_thresholds_C.npy`)", status.thresholds_exists),
-        ("Pipeline (`prediction_pipeline.py`)", status.pipeline_exists),
-    ]
-    for label, ok in checks:
-        icon = "✅" if ok else "❌"
-        st.sidebar.markdown(f"{icon} {label}")
-
     snow_enabled = st.sidebar.toggle("Ambient Snowfall ❄️", value=True)
-    col_sb1, col_sb2 = st.sidebar.columns(2)
-    if col_sb1.button("Reload Models", use_container_width=True):
-        st.cache_resource.clear()
-        st.rerun()
-    if col_sb2.button("Celebrate 🎉", use_container_width=True):
+    if st.sidebar.button("Celebrate 🎉", use_container_width=True):
         st.snow()
 
-    st.sidebar.caption(f"Dataset: PASCAL VOC 2007 ({len(VOC_CLASSES)} classes)")
     return section, conf_threshold, iou_threshold, camera_index, snow_enabled
 
 
@@ -679,7 +648,7 @@ def render_video_detection_page(
 
 def main() -> None:
     status = check_artifacts_status()
-    section, conf_threshold, iou_threshold, camera_index, snow_enabled = render_sidebar(status)
+    section, conf_threshold, iou_threshold, camera_index, snow_enabled = render_sidebar()
     render_snowfall_overlay(enabled=snow_enabled)
     render_hero_and_kpis(status, conf_threshold, iou_threshold)
     render_missing_artifacts_notice(status)
