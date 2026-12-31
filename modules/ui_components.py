@@ -323,25 +323,21 @@ def render_roaming_character(user_name: str | None = None, user_email: str | Non
                 <span class="m-msg m4">{msg4}</span>
             </div>
             <div class="mochi-body">
-                <svg width="64" height="64" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <!-- Glowing Star Antenna -->
-                    <line x1="50" y1="12" x2="50" y2="24" stroke="#E85D4A" stroke-width="3" stroke-linecap="round"/>
-                    <path d="M50 4 L53 11 L60 11 L54 15 L56 22 L50 18 L44 22 L46 15 L40 11 L47 11 Z" fill="#F59E0B"/>
-                    <!-- Cute Round Mochi Body -->
-                    <rect x="20" y="24" width="60" height="54" rx="28" fill="#FFFFFF" stroke="#E85D4A" stroke-width="3.5"/>
-                    <!-- Rosy Cheeks -->
-                    <circle cx="32" cy="56" r="5" fill="#FBCFE8"/>
-                    <circle cx="68" cy="56" r="5" fill="#FBCFE8"/>
-                    <!-- Happy Sparkling Eyes -->
-                    <circle cx="39" cy="48" r="5" fill="#1E1B1E"/>
-                    <circle cx="61" cy="48" r="5" fill="#1E1B1E"/>
-                    <circle cx="40.5" cy="46.5" r="1.8" fill="#FFFFFF"/>
-                    <circle cx="62.5" cy="46.5" r="1.8" fill="#FFFFFF"/>
-                    <!-- Cute Smile -->
-                    <path d="M44 57 Q50 63 56 57" stroke="#E85D4A" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-                    <!-- Little Waving Arms -->
-                    <path d="M20 50 C10 44, 10 58, 19 60" stroke="#E85D4A" stroke-width="3" stroke-linecap="round"/>
-                    <path d="M80 50 C90 44, 90 58, 81 60" stroke="#E85D4A" stroke-width="3" stroke-linecap="round"/>
+                <svg width="58" height="58" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Outer dashed orbital ring -->
+                    <circle cx="50" cy="50" r="42" stroke="#E85D4A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.8"/>
+                    <!-- Soft inner disc -->
+                    <circle cx="50" cy="50" r="30" fill="#FFFFFF" stroke="#F2B8B0" stroke-width="2"/>
+                    <!-- 4-point editorial starburst symbol -->
+                    <path d="M50 22 L56 44 L78 50 L56 56 L50 78 L44 56 L22 50 L44 44 Z" fill="url(#symGrad)"/>
+                    <!-- Center precision dot -->
+                    <circle cx="50" cy="50" r="5" fill="#FFFFFF"/>
+                    <defs>
+                        <linearGradient id="symGrad" x1="22" y1="22" x2="78" y2="78" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#E85D4A"/>
+                            <stop offset="100%" stop-color="#F59E0B"/>
+                        </linearGradient>
+                    </defs>
                 </svg>
             </div>
         </a>
