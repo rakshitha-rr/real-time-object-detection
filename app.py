@@ -201,9 +201,94 @@ def get_pipeline_module():
     return load_prediction_pipeline()
 
 
+def render_login_page() -> None:
+    """Render a dedicated soft-editorial login page before entering AuraLens."""
+    st.markdown(
+        """
+        <div style="max-width:460px;margin:2.5rem auto 1rem auto;padding:2rem 2.2rem;
+                    background:#FFFFFF;border:1px solid #F2CFC9;border-radius:24px;
+                    box-shadow:0 18px 40px rgba(232,93,74,0.10);text-align:center;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#D9483B;">
+                ( Welcome to AuraLens ✳ Studio )
+            </div>
+            <h1 style="font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:2.6rem;
+                       font-weight:400;color:#1E1B1E;margin:0.4rem 0 0.3rem 0;">
+                Sign in to continue
+            </h1>
+            <p style="font-size:0.9rem;color:#6B5B5E;margin-bottom:0;">
+                Choose a sign-in method to access real-time object detection &amp; classification.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    _, center_col, _ = st.columns([1, 1.5, 1])
+    with center_col:
+        p1, p2, p3 = st.columns(3)
+        if p1.button("Google", use_container_width=True):
+            st.session_state["login_provider"] = "Google"
+        if p2.button("Microsoft", use_container_width=True):
+            st.session_state["login_provider"] = "Microsoft"
+        if p3.button("GitHub", use_container_width=True):
+            st.session_state["login_provider"] = "GitHub"
+
+        selected_provider = st.session_state.get("login_provider")
+        if selected_provider:
+            st.info(f"Continue with **{selected_provider}**")
+            with st.form("provider_login_form", clear_on_submit=False):
+                p_name = st.text_input("Display Name", placeholder="e.g., Rakshitha")
+                p_email = st.text_input(
+                    f"{selected_provider} Email",
+                    placeholder="you@gmail.com",
+                )
+                p_col1, p_col2 = st.columns(2)
+                submit_p = p_col1.form_submit_button(
+                    f"Sign in with {selected_provider}",
+                    type="primary",
+                    use_container_width=True,
+                )
+                cancel_p = p_col2.form_submit_button("Cancel", use_container_width=True)
+                if cancel_p:
+                    st.session_state.pop("login_provider", None)
+                    st.rerun()
+                if submit_p:
+                    if not p_name.strip():
+                        st.error("Please enter your display name.")
+                    elif not EMAIL_REGEX.match(p_email.strip()):
+                        st.error("Please enter a valid email address.")
+                    else:
+                        st.session_state["user_name"] = p_name.strip()
+                        st.session_state["user_email"] = p_email.strip()
+                        st.session_state["auth_provider"] = selected_provider
+                        st.session_state.pop("login_provider", None)
+                        st.rerun()
+
+        st.markdown(
+            "<div style='text-align:center;color:#9A8488;font-size:0.8rem;margin:0.85rem 0;'>— or sign in with email &amp; password —</div>",
+            unsafe_allow_html=True,
+        )
+
+        with st.form("manual_login_form", clear_on_submit=False):
+            email_in = st.text_input("Email Address", placeholder="you@example.com")
+            password_in = st.text_input("Password", type="password", placeholder="••••••••")
+            submitted = st.form_submit_button("Sign In", type="primary", use_container_width=True)
+            if submitted:
+                clean_email = email_in.strip()
+                if not EMAIL_REGEX.match(clean_email):
+                    st.error("Please enter a valid email address (e.g., name@gmail.com).")
+                elif len(password_in) < 6:
+                    st.error("Password must be at least 6 characters.")
+                else:
+                    derived_name = clean_email.split("@")[0].replace(".", " ").title()
+                    st.session_state["user_name"] = derived_name
+                    st.session_state["user_email"] = clean_email
+                    st.session_state["auth_provider"] = "Email"
+                    st.rerun()
+
+
 def handle_account_and_celebration() -> tuple[str | None, str | None]:
     """Manage user sign-in state and trigger celebration shower when Mochi is touched."""
-    # Restore user from query params if returning from clicking Mochi
     if "user_name" not in st.session_state and "uname" in st.query_params:
         st.session_state["user_name"] = st.query_params["uname"]
     if "user_email" not in st.session_state and "uemail" in st.query_params:
@@ -213,17 +298,17 @@ def handle_account_and_celebration() -> tuple[str | None, str | None]:
         st.balloons()
         st.snow()
         st.toast("Yay! Mochi sent a celebration shower! 🎉", icon="✨")
-        # Clean up query param while keeping session
         st.query_params.clear()
 
     user_name = st.session_state.get("user_name")
     user_email = st.session_state.get("user_email")
+    if not user_name:
+        return None, None
 
-    top_l, top_r = st.columns([2.6, 1.4])
+    top_l, top_r = st.columns([3.2, 0.8])
     with top_l:
-        acct_label = (
-            f"👤 {user_name} ({user_email})" if user_name else "👤 Guest Session"
-        )
+        provider = st.session_state.get("auth_provider", "Account")
+        acct_label = f"👤 {user_name} ({user_email}) • {provider}"
         st.markdown(
             f"""
             <div class="account-bar">
@@ -234,35 +319,12 @@ def handle_account_and_celebration() -> tuple[str | None, str | None]:
             unsafe_allow_html=True,
         )
     with top_r:
-        if user_name:
-            c_btn1, c_btn2 = st.columns(2)
-            if c_btn1.button("Celebrate 🎉", use_container_width=True):
-                st.balloons()
-                st.snow()
-            if c_btn2.button("Sign Out", use_container_width=True):
-                st.session_state.pop("user_name", None)
-                st.session_state.pop("user_email", None)
-                st.rerun()
-        else:
-            with st.popover("Sign In / Google Account", use_container_width=True):
-                st.markdown("**Sign in with your Google or valid email**")
-                with st.form("login_form", clear_on_submit=False):
-                    name_in = st.text_input("Your Name", placeholder="e.g., Rakshitha")
-                    email_in = st.text_input("Email Address", placeholder="you@gmail.com")
-                    submitted = st.form_submit_button("Continue", type="primary", use_container_width=True)
-                    if submitted:
-                        clean_name = name_in.strip()
-                        clean_email = email_in.strip()
-                        if not clean_name:
-                            st.error("Please enter your name.")
-                        elif not EMAIL_REGEX.match(clean_email):
-                            st.error("Please enter a valid email address (e.g. name@gmail.com).")
-                        else:
-                            st.session_state["user_name"] = clean_name
-                            st.session_state["user_email"] = clean_email
-                            st.rerun()
+        if st.button("Sign Out", use_container_width=True):
+            for key in ("user_name", "user_email", "auth_provider", "login_provider"):
+                st.session_state.pop(key, None)
+            st.rerun()
 
-    return st.session_state.get("user_name"), st.session_state.get("user_email")
+    return user_name, user_email
 
 
 def render_categories_sidebar(user_name: str | None, user_email: str | None) -> None:
@@ -690,8 +752,12 @@ def render_video_detection_page(
 
 
 def main() -> None:
-    status = check_artifacts_status()
     user_name, user_email = handle_account_and_celebration()
+    if not user_name:
+        render_login_page()
+        return
+
+    status = check_artifacts_status()
     render_categories_sidebar(user_name, user_email)
     render_editorial_hero()
     render_missing_artifacts_notice(status)
