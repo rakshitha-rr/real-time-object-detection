@@ -262,18 +262,31 @@ def render_image_detection_page(
     m3.metric("Matched Classes", f"{len(matched_cls)}")
 
     # Pop-up spotlight for the top applicable classification row
+    detected_labels = {d.label.lower() for d in result.detections}
     if matched_cls:
         best = matched_cls[0]
-        st.session_state["guide_message"] = (
-            f"Best applicable match: <b>{best.label}</b> ({best.probability:.1%} ≥ {best.threshold:.2f} threshold)!"
-        )
-        st.toast(f"Applicable Class Found: {best.label} ({best.probability:.1%})", icon="🎯")
+        confirmed_by_yolo = best.label.lower() in detected_labels
+        if confirmed_by_yolo:
+            st.session_state["guide_message"] = (
+                f"Confirmed match: <b>{best.label}</b> ({best.probability:.1%}) detected by both YOLOv8n and MobileNetV2!"
+            )
+            st.toast(f"Confirmed Match: {best.label} ({best.probability:.1%})", icon="🎯")
+            badge_text = "✅ Confirmed by YOLOv8n + MobileNetV2"
+            border_color = "#34D399"
+        else:
+            st.session_state["guide_message"] = (
+                f"Classifier matched <b>{best.label}</b>, but YOLOv8n found no matching box. "
+                "If this isn't one of the 20 VOC categories (e.g., food/fruits), it may be out-of-domain."
+            )
+            badge_text = "⚠️ Classifier-Only Match (Not localized by YOLOv8n — may be outside the 20 VOC classes)"
+            border_color = "#FBBF24"
+
         st.markdown(
             f"""
             <div style="padding:14px 18px;border-radius:14px;margin:10px 0 14px 0;
-                        background:linear-gradient(135deg, rgba(16,185,129,0.20), rgba(56,189,248,0.14));
-                        border:1px solid #34D399;box-shadow:0 8px 24px rgba(16,185,129,0.18);">
-                <div style="font-size:11px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:#6EE7B7;">
+                        background:linear-gradient(135deg, rgba(16,185,129,0.16), rgba(56,189,248,0.12));
+                        border:1px solid {border_color};box-shadow:0 8px 24px rgba(0,0,0,0.22);">
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:{border_color};">
                     ✦ Applicable Classification Spotlight (Top Match)
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:6px;">
@@ -283,7 +296,7 @@ def render_image_detection_page(
                     <div style="display:flex;gap:18px;font-size:0.9rem;color:#E2E8F0;">
                         <span>Probability: <strong style="color:#6EE7B7;">{best.probability:.2%}</strong></span>
                         <span>Threshold: <strong>{best.threshold:.2f}</strong></span>
-                        <span>Status: <strong style="color:#6EE7B7;">✅ Applicable</strong></span>
+                        <span><strong>{badge_text}</strong></span>
                     </div>
                 </div>
             </div>
@@ -292,7 +305,15 @@ def render_image_detection_page(
         )
     elif result.classifications:
         st.session_state["guide_message"] = (
-            "Analysis complete! No class crossed its optimized threshold—try another photo."
+            "Analysis complete! No class crossed its optimized threshold."
+        )
+
+    if not result.detections and matched_cls:
+        st.warning(
+            "**Out-of-Domain Notice:** YOLOv8n detected **0 objects** from the 20 supported PASCAL VOC 2007 "
+            "categories (`person`, `car`, `dog`, `bird`, `bottle`, `chair`, etc.). "
+            "If you uploaded an object outside those 20 classes (such as a **tomato**, food, or unsupported item), "
+            "MobileNetV2 may assign the closest visual VOC label."
         )
 
     col_orig, col_proc = st.columns(2)
