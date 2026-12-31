@@ -11,7 +11,6 @@ from PIL import Image
 
 from modules.image_processing import analyze_image, decode_uploaded_image
 from modules.model_loader import (
-    VOC_CLASSES,
     ArtifactStatus,
     check_artifacts_status,
     load_mobilenet_model,
@@ -22,7 +21,7 @@ from modules.model_loader import (
 from modules.ui_components import (
     render_animated_mode_illustration,
     render_editorial_hero,
-    render_floating_guide_mascot,
+    render_roaming_character,
 )
 from modules.video_processing import process_uploaded_video
 from modules.webcam import run_webcam_stream
@@ -31,7 +30,114 @@ st.set_page_config(
     page_title="VisionDetect • Real-Time Object Detection",
     page_icon="✳",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
+)
+
+# Soft blush-cream editorial theme CSS
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    #MainMenu { visibility: hidden; }
+    footer { visibility: hidden; }
+    header[data-testid="stHeader"] { background: transparent; height: 0.4rem; }
+
+    html, body, [class*="css"] {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .stApp {
+        background:
+            radial-gradient(circle at 12% 10%, rgba(232, 93, 74, 0.08), transparent 36%),
+            radial-gradient(circle at 88% 15%, rgba(167, 139, 250, 0.08), transparent 36%),
+            #FFF4F2;
+        color: #1E1B1E;
+    }
+    section[data-testid="stSidebar"] {
+        background: #FFF9F8;
+        border-right: 1px solid #F3D5D0;
+    }
+    .block-container {
+        max-width: 1140px;
+        padding-top: 1.1rem;
+        padding-bottom: 2.5rem;
+    }
+
+    /* Soft Pill Navigation */
+    div[role="radiogroup"] {
+        background: #FFFFFF;
+        padding: 0.32rem;
+        border-radius: 999px;
+        border: 1px solid #F2CFC9;
+        box-shadow: 0 4px 12px rgba(232, 93, 74, 0.06);
+        gap: 0.3rem;
+    }
+    div[role="radiogroup"] label {
+        border-radius: 999px !important;
+        padding: 0.38rem 0.95rem !important;
+        font-weight: 600 !important;
+        color: #3D3335 !important;
+    }
+
+    .cat-chip {
+        display: inline-block;
+        padding: 0.22rem 0.62rem;
+        margin: 0.16rem 0.22rem 0.16rem 0;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #9F2D20;
+        background: #FFE8E4;
+        border: 1px solid #F5C2BA;
+    }
+
+    .pred-chip {
+        display: inline-block;
+        padding: 0.32rem 0.82rem;
+        margin: 0.22rem 0.35rem 0.22rem 0;
+        border-radius: 999px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #065F46;
+        background: #D1FAE5;
+        border: 1px solid #6EE7B7;
+    }
+
+    .live-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.28rem 0.8rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: #FEE2E2;
+        color: #B91C1C;
+        border: 1px solid #FCA5A5;
+        margin-bottom: 0.5rem;
+    }
+
+    div.stButton > button[kind="primary"], div.stDownloadButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #E85D4A, #F2846B);
+        border: none;
+        color: #FFFFFF;
+        font-weight: 700;
+        border-radius: 999px;
+        box-shadow: 0 6px 16px rgba(232, 93, 74, 0.25);
+    }
+
+    .web-footer {
+        margin-top: 2.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #F2CFC9;
+        display: flex;
+        justify-content: space-between;
+        color: #7D6B6E;
+        font-size: 0.8rem;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 
@@ -55,148 +161,25 @@ def get_pipeline_module():
     return load_prediction_pipeline()
 
 
-def inject_theme_css(theme_mode: str) -> None:
-    """Inject editorial CSS supporting Heat (crimson/ember) and Chill (icy blue) modes."""
-    is_heat = theme_mode == "Heat"
-    accent = "#F04E37" if is_heat else "#38BDF8"
-    accent_2 = "#FF7A59" if is_heat else "#818CF8"
-    glow = "rgba(240, 78, 55, 0.14)" if is_heat else "rgba(56, 189, 248, 0.14)"
-    bg = "#0D0A0B" if is_heat else "#090F1A"
+def render_categories_sidebar() -> None:
+    """Render the 20 supported PASCAL VOC 2007 categories neatly in the sidebar."""
+    st.sidebar.markdown("### 🏷️ Supported Categories")
+    st.sidebar.caption("20 PASCAL VOC 2007 object classes")
 
-    st.markdown(
-        f"""
-        <style>
-        @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    groups = {
+        "Vehicles": ["aeroplane", "bicycle", "boat", "bus", "car", "motorbike", "train"],
+        "Animals": ["bird", "cat", "cow", "dog", "horse", "sheep"],
+        "Indoor & Objects": ["bottle", "chair", "diningtable", "pottedplant", "sofa", "tvmonitor"],
+        "People": ["person"],
+    }
+    for grp_name, grp_items in groups.items():
+        chips = "".join(f'<span class="cat-chip">{item}</span>' for item in grp_items)
+        st.sidebar.markdown(f"**{grp_name}**<br>{chips}", unsafe_allow_html=True)
 
-        #MainMenu {{ visibility: hidden; }}
-        footer {{ visibility: hidden; }}
-        header[data-testid="stHeader"] {{ background: transparent; height: 0.4rem; }}
-        section[data-testid="stSidebar"] {{ display: none; }}
-        div[data-testid="collapsedControl"] {{ display: none; }}
-
-        html, body, [class*="css"] {{
-            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-        }}
-        .stApp {{
-            background:
-                radial-gradient(circle at 18% 8%, {glow}, transparent 40%),
-                radial-gradient(circle at 82% 14%, {glow}, transparent 40%),
-                {bg};
-            color: #FFFFFF;
-        }}
-        .block-container {{
-            max-width: 1180px;
-            padding-top: 1rem;
-            padding-bottom: 2.5rem;
-        }}
-
-        /* Floating Top Utility Bar */
-        .utility-bar {{
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0.65rem 1.15rem;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 999px;
-            backdrop-filter: blur(12px);
-            margin-bottom: 0.9rem;
-        }}
-        .u-brand {{
-            font-weight: 800;
-            font-size: 0.95rem;
-            color: #FFFFFF;
-            letter-spacing: -0.01em;
-        }}
-        .u-brand span {{
-            font-family: 'Instrument Serif', Georgia, serif;
-            font-style: italic;
-            color: {accent_2};
-            font-size: 1.15rem;
-            font-weight: 400;
-        }}
-        .u-status {{
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            padding: 0.25rem 0.75rem;
-            border-radius: 999px;
-            font-size: 0.76rem;
-            font-weight: 700;
-            color: #FFFFFF;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid {accent};
-        }}
-        .u-dot {{
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: {accent};
-            box-shadow: 0 0 8px {accent};
-        }}
-
-        /* Pill Mode Switcher */
-        div[role="radiogroup"] {{
-            background: rgba(255, 255, 255, 0.05);
-            padding: 0.3rem;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            gap: 0.3rem;
-        }}
-        div[role="radiogroup"] label {{
-            border-radius: 999px !important;
-            padding: 0.38rem 0.95rem !important;
-            font-weight: 600 !important;
-        }}
-
-        .pred-chip {{
-            display: inline-block;
-            padding: 0.32rem 0.82rem;
-            margin: 0.22rem 0.35rem 0.22rem 0;
-            border-radius: 999px;
-            font-size: 0.84rem;
-            font-weight: 600;
-            color: #FFFFFF;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid {accent};
-        }}
-
-        .live-badge {{
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.28rem 0.8rem;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 700;
-            background: rgba(240, 78, 55, 0.2);
-            color: #FCA5A5;
-            border: 1px solid #F04E37;
-            margin-bottom: 0.5rem;
-        }}
-
-        div.stButton > button[kind="primary"], div.stDownloadButton > button[kind="primary"] {{
-            background: linear-gradient(135deg, {accent}, {accent_2});
-            border: none;
-            color: #FFFFFF;
-            font-weight: 700;
-            border-radius: 999px;
-            box-shadow: 0 6px 18px {glow};
-        }}
-
-        .web-footer {{
-            margin-top: 2.5rem;
-            padding-top: 1rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.12);
-            display: flex;
-            justify-content: space-between;
-            color: rgba(255, 255, 255, 0.55);
-            font-size: 0.8rem;
-        }}
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.sidebar.divider()
+    st.sidebar.markdown("### 📊 Model Benchmarks")
+    st.sidebar.caption("YOLOv8n mAP@50: **70.50%**")
+    st.sidebar.caption("MobileNetV2 Micro F1: **62.28%**")
 
 
 def render_missing_artifacts_notice(status: ArtifactStatus) -> None:
@@ -215,7 +198,6 @@ def render_missing_artifacts_notice(status: ArtifactStatus) -> None:
 def render_image_detection_page(
     conf_threshold: float,
     iou_threshold: float,
-    theme_mode: str,
 ) -> None:
     """Feature A: Image Upload, YOLOv8n Detection, and MobileNetV2 Classification."""
     uploaded_file = st.file_uploader(
@@ -225,7 +207,7 @@ def render_image_detection_page(
     )
 
     if uploaded_file is None:
-        render_animated_mode_illustration("image", theme_mode)
+        render_animated_mode_illustration("image")
         return
 
     try:
@@ -267,34 +249,31 @@ def render_image_detection_page(
         best = matched_cls[0]
         confirmed_by_yolo = best.label.lower() in detected_labels
         if confirmed_by_yolo:
-            st.session_state["guide_message"] = (
-                f"Confirmed match: <b>{best.label}</b> ({best.probability:.1%}) detected by both YOLOv8n and MobileNetV2!"
-            )
             st.toast(f"Confirmed Match: {best.label} ({best.probability:.1%})", icon="🎯")
             badge_text = "✅ Confirmed by YOLOv8n + MobileNetV2"
-            border_color = "#34D399"
+            border_color = "#10B981"
+            bg_grad = "linear-gradient(135deg, #ECFDF5, #FFFFFF)"
+            title_color = "#047857"
         else:
-            st.session_state["guide_message"] = (
-                f"Classifier matched <b>{best.label}</b>, but YOLOv8n found no matching box. "
-                "If this isn't one of the 20 VOC categories (e.g., food/fruits), it may be out-of-domain."
-            )
             badge_text = "⚠️ Classifier-Only Match (Not localized by YOLOv8n — may be outside the 20 VOC classes)"
-            border_color = "#FBBF24"
+            border_color = "#F59E0B"
+            bg_grad = "linear-gradient(135deg, #FFFBEB, #FFFFFF)"
+            title_color = "#B45309"
 
         st.markdown(
             f"""
             <div style="padding:14px 18px;border-radius:14px;margin:10px 0 14px 0;
-                        background:linear-gradient(135deg, rgba(16,185,129,0.16), rgba(56,189,248,0.12));
-                        border:1px solid {border_color};box-shadow:0 8px 24px rgba(0,0,0,0.22);">
-                <div style="font-size:11px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:{border_color};">
+                        background:{bg_grad};border:1.5px solid {border_color};
+                        box-shadow:0 6px 18px rgba(30,27,30,0.06);">
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:{title_color};">
                     ✦ Applicable Classification Spotlight (Top Match)
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:6px;">
-                    <div style="font-size:1.35rem;font-weight:800;color:#FFFFFF;">
+                    <div style="font-size:1.35rem;font-weight:800;color:#1E1B1E;">
                         {best.label.upper()}
                     </div>
-                    <div style="display:flex;gap:18px;font-size:0.9rem;color:#E2E8F0;">
-                        <span>Probability: <strong style="color:#6EE7B7;">{best.probability:.2%}</strong></span>
+                    <div style="display:flex;gap:18px;font-size:0.9rem;color:#3D3335;">
+                        <span>Probability: <strong style="color:{title_color};">{best.probability:.2%}</strong></span>
                         <span>Threshold: <strong>{best.threshold:.2f}</strong></span>
                         <span><strong>{badge_text}</strong></span>
                     </div>
@@ -303,17 +282,12 @@ def render_image_detection_page(
             """,
             unsafe_allow_html=True,
         )
-    elif result.classifications:
-        st.session_state["guide_message"] = (
-            "Analysis complete! No class crossed its optimized threshold."
-        )
 
     if not result.detections and matched_cls:
         st.warning(
             "**Out-of-Domain Notice:** YOLOv8n detected **0 objects** from the 20 supported PASCAL VOC 2007 "
-            "categories (`person`, `car`, `dog`, `bird`, `bottle`, `chair`, etc.). "
-            "If you uploaded an object outside those 20 classes (such as a **tomato**, food, or unsupported item), "
-            "MobileNetV2 may assign the closest visual VOC label."
+            "categories listed in the sidebar. If you uploaded an object outside those 20 classes (such as a "
+            "**tomato**, food, or unsupported item), MobileNetV2 may assign the closest visual VOC label."
         )
 
     col_orig, col_proc = st.columns(2)
@@ -415,7 +389,6 @@ def render_webcam_page(
     conf_threshold: float,
     iou_threshold: float,
     camera_index: int,
-    theme_mode: str,
 ) -> None:
     """Feature B: Live Webcam Detection (Browser Camera for Cloud + OpenCV for Localhost)."""
     yolo_model, yolo_err = get_yolo_model()
@@ -432,7 +405,7 @@ def render_webcam_page(
     if cam_mode == "Browser Camera (Cloud & Mobile)":
         cam_file = st.camera_input("Allow camera access and capture a frame")
         if cam_file is None:
-            render_animated_mode_illustration("webcam", theme_mode)
+            render_animated_mode_illustration("webcam")
             return
 
         image_rgb = decode_uploaded_image(cam_file)
@@ -507,13 +480,12 @@ def render_webcam_page(
             stop_flag_key="webcam_running",
         )
     else:
-        render_animated_mode_illustration("webcam", theme_mode)
+        render_animated_mode_illustration("webcam")
 
 
 def render_video_detection_page(
     conf_threshold: float,
     iou_threshold: float,
-    theme_mode: str,
 ) -> None:
     """Feature C: Video Upload, Frame-by-Frame Detection, and Download."""
     yolo_model, yolo_err = get_yolo_model()
@@ -528,7 +500,7 @@ def render_video_detection_page(
     )
 
     if uploaded_video is None:
-        render_animated_mode_illustration("video", theme_mode)
+        render_animated_mode_illustration("video")
         return
 
     c1, c2, c3 = st.columns(3)
@@ -610,34 +582,10 @@ def render_video_detection_page(
 
 def main() -> None:
     status = check_artifacts_status()
-
-    # Top Utility Bar with (Heat) <-> (Chill) Theme Toggle
-    u1, u2 = st.columns([3, 1.3])
-    with u1:
-        status_label = "Models Ready" if status.all_ready else "Standby Mode"
-        st.markdown(
-            f"""
-            <div class="utility-bar">
-                <div class="u-brand">VisionDetect <span>✳ Studio</span></div>
-                <div class="u-status"><span class="u-dot"></span>{status_label}</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with u2:
-        theme_choice = st.radio(
-            "Theme Mood",
-            options=["🔥 Heat", "❄️ Chill"],
-            horizontal=True,
-            label_visibility="collapsed",
-        )
-    theme_mode = "Heat" if "Heat" in theme_choice else "Chill"
-
-    inject_theme_css(theme_mode)
-    render_editorial_hero(theme_mode)
+    render_categories_sidebar()
+    render_editorial_hero()
     render_missing_artifacts_notice(status)
 
-    # Workspace Mode & Controls
     nav_col, conf_col = st.columns([2.2, 1.3])
     with nav_col:
         section = st.radio(
@@ -657,45 +605,18 @@ def main() -> None:
 
     st.divider()
     if section == "Image Analysis":
-        st.session_state.setdefault("guide_message", "Upload a JPG or PNG image above to detect objects and highlight the best matching class!")
-        render_image_detection_page(conf_threshold, 0.35, theme_mode)
+        render_image_detection_page(conf_threshold, 0.35)
     elif section == "Live Camera":
-        st.session_state["guide_message"] = "Allow camera access in Browser Camera mode, or use Local OpenCV Stream on your PC."
-        render_webcam_page(conf_threshold, 0.35, 0, theme_mode)
+        render_webcam_page(conf_threshold, 0.35, 0)
     elif section == "Video Processing":
-        st.session_state["guide_message"] = "Upload an MP4/AVI/MOV clip and click Start Processing to annotate every frame."
-        render_video_detection_page(conf_threshold, 0.35, theme_mode)
+        render_video_detection_page(conf_threshold, 0.35)
 
-    render_floating_guide_mascot(
-        section=section,
-        guide_message=st.session_state.get("guide_message", "Select a mode to get started!"),
-        theme_mode=theme_mode,
-    )
-
-    st.divider()
-    with st.expander("( Explore ) 20 PASCAL VOC Categories & Model Benchmarks", expanded=False):
-        tab_cls, tab_perf = st.tabs(["20 Object Classes", "Evaluation Benchmarks"])
-        with tab_cls:
-            groups = {
-                "Vehicles": ["aeroplane", "bicycle", "boat", "bus", "car", "motorbike", "train"],
-                "Animals": ["bird", "cat", "cow", "dog", "horse", "sheep"],
-                "Indoor & Objects": ["bottle", "chair", "diningtable", "pottedplant", "sofa", "tvmonitor"],
-                "People": ["person"],
-            }
-            for grp_name, grp_items in groups.items():
-                chips = "".join(f'<span class="pred-chip">{item}</span>' for item in grp_items)
-                st.markdown(f"**{grp_name}**<br>{chips}", unsafe_allow_html=True)
-        with tab_perf:
-            b1, b2, b3, b4 = st.columns(4)
-            b1.metric("YOLOv8n mAP@50", "70.50%")
-            b2.metric("YOLOv8n Precision", "73.77%")
-            b3.metric("MobileNetV2 Micro F1", "62.28%")
-            b4.metric("MobileNetV2 Micro Recall", "63.68%")
+    render_roaming_character()
 
     st.markdown(
         """
         <div class="web-footer">
-            <span>( VisionDetect ✳ Studio ) — Real-Time Object Detection &amp; Classification</span>
+            <span>( VisionDetect ✳ Soft Studio ) — Real-Time Object Detection &amp; Classification</span>
             <span>YOLOv8n + MobileNetV2 • PASCAL VOC 2007</span>
         </div>
         """,
