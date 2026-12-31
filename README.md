@@ -1,130 +1,147 @@
-# Real-Time Object Detection and Classification System
+# AuraLens ✳ Studio — Real-Time Object Detection & Classification
 
-A modular Streamlit web application for real-time object detection and multi-label image classification on the **PASCAL VOC 2007** dataset (20 object categories), combining **YOLOv8n** for object localization and **MobileNetV2** with optimized per-class thresholds for image classification.
+A full-stack computer vision web application built with **Streamlit**, **YOLOv8n**, **MobileNetV2**, and **OpenCV** on the **PASCAL VOC 2007** benchmark (20 object categories).
 
----
-
-## Features
-
-1. **Image Upload and Detection**
-   - Upload `JPG`, `JPEG`, or `PNG` images.
-   - Side-by-side original and annotated output view.
-   - YOLOv8n bounding boxes, class labels, and confidence scores.
-   - MobileNetV2 classification probabilities evaluated against `optimized_thresholds_C.npy`.
-   - Graceful handling when no objects are detected.
-
-2. **Live Webcam Detection**
-   - Start and stop live camera capture directly from the dashboard.
-   - Real-time YOLOv8n bounding boxes, labels, confidence scores, and live FPS readout.
-   - Proper camera resource cleanup (`cv2.VideoCapture.release()`) and permission/device error handling.
-
-3. **Video Upload and Detection**
-   - Upload `MP4`, `AVI`, or `MOV` videos.
-   - Memory-efficient frame-by-frame OpenCV processing with Start, Pause/Resume, and Stop controls.
-   - Preserves original video resolution and FPS.
-   - Interactive playback and one-click MP4 download of the processed video.
+🔗 **Live App:** [https://real-time-object-detection-7nh7dzwetkkx8yrrg4fsyq.streamlit.app](https://real-time-object-detection-7nh7dzwetkkx8yrrg4fsyq.streamlit.app)
 
 ---
 
-## Technologies Used
+## ✨ Key Features
 
-- **Frontend / Dashboard:** Streamlit
-- **Object Detection:** Ultralytics YOLOv8n
-- **Image Classification:** TensorFlow / Keras (MobileNetV2)
-- **Computer Vision & Video I/O:** OpenCV, Pillow
-- **Data & Numerics:** NumPy, Pandas
+- **🔐 Authentication Gate:**
+  - 1-click **Google OAuth** login (via Streamlit native `st.login` + `Authlib`) when configured in Streamlit Secrets, plus **Email & Password** sign-in.
+- **🖼️ Image Analysis:**
+  - Upload `JPG`, `JPEG`, or `PNG` images for dual-model inference.
+  - **YOLOv8n** bounding-box localization with confidence scores and downloadable annotated PNG output.
+  - **MobileNetV2** multi-label classification evaluated against 20 validation-optimized per-class thresholds (`optimized_thresholds_C.npy`).
+  - **Applicable Classification Spotlight** & **Cross-Model Consistency Check** (alerts when an image is outside the 20 VOC classes).
+  - Interactive **Probability Chart** vs. per-class thresholds.
+- **📹 Live Camera:**
+  - **Browser Camera (Cloud & Mobile)** via `st.camera_input` for deployed web usage.
+  - **Local OpenCV Stream** via `cv2.VideoCapture` with live FPS readout and automatic camera resource cleanup.
+- **🎬 Video Processing:**
+  - Upload `MP4`, `AVI`, or `MOV` clips for memory-efficient frame-by-frame YOLOv8n detection.
+  - **Start**, **Pause/Resume**, and **Stop** controls, object frequency chart, in-app playback, and **MP4 download**.
+- **💬 Ask AuraLens (Project Q&A Assistant):**
+  - Built-in interactive Q&A tab answering questions about YOLOv8n, MobileNetV2, metrics, thresholds, and the 20 VOC categories.
+- **🎨 Soft Blush-Cream Editorial UI:**
+  - Custom `Instrument Serif` + `Plus Jakarta Sans` typography, sidebar category explorer, and a roaming **Starburst Lens** symbol that greets signed-in users and triggers a celebration shower on click.
 
 ---
 
-## Project Structure
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | Streamlit, Custom HTML/CSS/SVG |
+| **Object Detection** | Ultralytics YOLOv8n (`yolov8n_voc2007.pt`) |
+| **Image Classification** | TensorFlow / Keras MobileNetV2 (`mobilenetv2_finetuned.keras`) |
+| **Vision & Video I/O** | OpenCV (`cv2`), Pillow (`PIL`) |
+| **Data & Numerics** | NumPy, Pandas |
+| **Authentication** | Streamlit `st.login` (`Authlib`), Session Auth |
+| **Testing** | Pytest, Streamlit `AppTest` |
+
+---
+
+## 📊 Model Performance (PASCAL VOC 2007)
+
+### YOLOv8n Object Detector (`conf=0.25`, `iou=0.35`)
+- **Test Split:** 4,952 images / 14,976 instances
+- **Precision:** `73.77%` | **Recall:** `63.44%`
+- **mAP@50:** `70.50%` | **mAP@50-95:** `48.41%`
+- **Inference Speed:** `2.8 ms/image` (Tesla T4)
+
+### MobileNetV2 Classifier (`224 × 224 RGB`, `[0, 1]` normalization)
+- **Exact Match Accuracy:** `31.04%` | **Hamming Loss:** `5.94%`
+- **Micro Precision:** `60.94%` | **Micro Recall:** `63.68%`
+- **Micro F1:** `62.28%` | **Macro F1:** `58.55%`
+
+### Supported 20 Categories
+- **Vehicles:** `aeroplane`, `bicycle`, `boat`, `bus`, `car`, `motorbike`, `train`
+- **Animals:** `bird`, `cat`, `cow`, `dog`, `horse`, `sheep`
+- **Indoor & Objects:** `bottle`, `chair`, `diningtable`, `pottedplant`, `sofa`, `tvmonitor`
+- **People:** `person`
+
+---
+
+## 📁 Project Structure
 
 ```text
 Real_Time_Object_Detection/
-├── app.py                              # Main Streamlit dashboard
-├── prediction_pipeline.py              # Team prediction pipeline (place in root)
+├── app.py                              # Main Streamlit application
+├── prediction_pipeline.py              # Team prediction pipeline reference
 ├── requirements.txt                    # Python dependencies
+├── packages.txt                        # System apt packages for Streamlit Cloud (libgl1, libglib2.0-0)
 ├── README.md                           # Project documentation
+├── .streamlit/
+│   └── config.toml                     # Soft blush-cream theme & server config
 ├── models/
 │   ├── mobilenetv2_finetuned.keras     # Fine-tuned MobileNetV2 classifier
 │   ├── yolov8n_voc2007.pt              # Trained YOLOv8n detector
-│   └── optimized_thresholds_C.npy      # Optimized per-class thresholds
+│   └── optimized_thresholds_C.npy      # 20 validation-optimized thresholds
 ├── modules/
 │   ├── __init__.py
 │   ├── model_loader.py                 # Safe artifact checks & model loaders
 │   ├── image_processing.py             # Image decoding, YOLO & MobileNetV2 inference
-│   ├── webcam.py                       # Live webcam capture & cleanup
-│   └── video_processing.py             # Frame-by-frame video processing & export
-├── assets/                             # Optional static assets / sample inputs
-└── outputs/                            # Processed output videos
+│   ├── webcam.py                       # Local OpenCV webcam capture & cleanup
+│   ├── video_processing.py             # Frame-by-frame video processing & MP4 export
+│   ├── ui_components.py                # Editorial hero, roaming symbol, and empty states
+│   └── qa_assistant.py                 # Built-in Ask AuraLens Q&A knowledge base
+├── tests/
+│   └── test_app_modules.py             # Unit tests for core modules
+└── outputs/                            # Generated output videos (gitignored)
 ```
 
 ---
 
-## Installation & Setup
+## 🚀 Run Locally
 
-### 1. Place Required Model & Pipeline Files
-
-Before running full inference, place your team's deliverables from `Member5_Final_Deliverables` into the workspace:
-
-- `prediction_pipeline.py` → project root (`Real_Time_Object_Detection/prediction_pipeline.py`)
-- `mobilenetv2_finetuned.keras` → `models/mobilenetv2_finetuned.keras`
-- `yolov8n_voc2007.pt` → `models/yolov8n_voc2007.pt`
-- `optimized_thresholds_C.npy` → `models/optimized_thresholds_C.npy`
-
-### 2. Create a Python Environment & Install Dependencies
-
-Using `uv` (recommended, Python 3.11 or 3.12 for TensorFlow compatibility):
-
-```powershell
-uv venv --python 3.11 .venv
-.\.venv\Scripts\Activate.ps1
-uv pip install -r requirements.txt
+### 1. Clone the Repository
+```bash
+git clone https://github.com/rakshitha-rr/real-time-object-detection.git
+cd real-time-object-detection
 ```
 
-Or using standard `pip`:
-
+### 2. Create a Virtual Environment & Install Dependencies
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-### 3. Run the Application
-
+### 3. Launch the App
 ```powershell
 streamlit run app.py
 ```
 
 ---
 
-## How to Use
+## ☁️ Deploying on Streamlit Community Cloud
 
-1. **Sidebar Controls:** Switch between **Image Detection**, **Live Webcam**, and **Video Detection**, adjust YOLO Confidence / IoU thresholds, or change the webcam device index.
-2. **System Status Panel:** Verify that all 4 model/pipeline artifacts show ✅ in the sidebar. If you add files while the app is running, click **Reload Models**.
-3. **Image Detection:** Upload an image to inspect bounding boxes, detection confidence table, and MobileNetV2 classification results.
-4. **Live Webcam:** Click **Start Webcam** to begin real-time detection and **Stop Webcam** to release the camera.
-5. **Video Detection:** Upload a video, click **Start Processing** (use **Pause/Resume** or **Stop** as needed), preview the result, and click **Download Processed Video**.
+1. Push the repository to GitHub (`main` branch, main file `app.py`, Python **3.11**).
+2. *(Optional for 1-click Google OAuth)* Add `[auth]` and `[auth.google]` credentials in **App Settings → Secrets**:
+   ```toml
+   [auth]
+   redirect_uri = "https://<your-app>.streamlit.app/oauth2callback"
+   cookie_secret = "<random-secret-key>"
 
----
-
-## Model Information & Evaluation Results
-
-- **Dataset:** PASCAL VOC 2007 (20 object classes: `aeroplane`, `bicycle`, `bird`, `boat`, `bottle`, `bus`, `car`, `cat`, `chair`, `cow`, `diningtable`, `dog`, `horse`, `motorbike`, `person`, `pottedplant`, `sheep`, `sofa`, `train`, `tvmonitor`).
-- **Detector:** YOLOv8n (`yolov8n_voc2007.pt`) — default confidence threshold `0.25`, NMS IoU threshold `0.35`
-  - Test Images: `4,952` | Instances: `14,976`
-  - Precision: `73.77%` | Recall: `63.44%`
-  - mAP@50: `70.50%` | mAP@50-95: `48.41%`
-  - Inference Speed: `2.8 ms/image` (Tesla T4)
-- **Classifier:** Fine-tuned MobileNetV2 (`mobilenetv2_finetuned.keras`, `224 × 224 RGB`) with validation-optimized per-class thresholds (`optimized_thresholds_C.npy`)
-  - Exact Match Accuracy: `31.04%` | Hamming Loss: `5.94%`
-  - Micro Precision: `60.94%` | Micro Recall: `63.68%`
-  - Micro F1: `62.28%` | Macro F1: `58.55%`
+   [auth.google]
+   client_id = "<google-client-id>"
+   client_secret = "<google-client-secret>"
+   server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+   ```
 
 ---
 
-## Known Limitations
+## 🧪 Running Tests
 
-- **Model files required for inference:** Without the trained weights in `models/`, the UI runs in status/standby mode and reports missing artifacts rather than generating fake predictions.
-- **Pipeline verification:** Once `prediction_pipeline.py` is placed in the root directory, verify its function signatures and preprocessing conventions against `modules/image_processing.py` if custom preprocessing is used.
-- **Browser-based webcam:** `cv2.VideoCapture` accesses the camera attached to the host machine running Streamlit (local execution).
-- **Video codec availability:** MP4 encoding uses `mp4v` (with `avc1` / `XVID` fallback) depending on the OpenCV build and OS codecs installed.
+```powershell
+pytest -v
+```
+
+---
+
+## ⚠️ Known Limitations
+
+- **Closed-Set Vocabulary:** Both models only recognize the 20 PASCAL VOC 2007 classes; unsupported objects (e.g., food/fruits) trigger an out-of-domain warning when YOLOv8n detects zero VOC objects.
+- **Cloud Webcam:** `cv2.VideoCapture(0)` requires local execution; on Streamlit Cloud, use **Browser Camera (Cloud & Mobile)**.
