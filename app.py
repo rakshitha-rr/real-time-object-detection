@@ -1,8 +1,9 @@
-"""Streamlit web application for Real-Time Object Detection and Classification System."""
+"""Streamlit web application for AuraLens: Real-Time Object Detection and Classification."""
 
 from __future__ import annotations
 
 import io
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -27,11 +28,13 @@ from modules.video_processing import process_uploaded_video
 from modules.webcam import run_webcam_stream
 
 st.set_page_config(
-    page_title="VisionDetect • Real-Time Object Detection",
+    page_title="AuraLens • Real-Time Object Detection",
     page_icon="✳",
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 
 # Soft blush-cream editorial theme CSS
 st.markdown(
@@ -61,6 +64,43 @@ st.markdown(
         max-width: 1140px;
         padding-top: 1.1rem;
         padding-bottom: 2.5rem;
+    }
+
+    /* Account Top Bar */
+    .account-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.65rem 1.1rem;
+        background: #FFFFFF;
+        border: 1px solid #F2CFC9;
+        border-radius: 999px;
+        box-shadow: 0 4px 14px rgba(232, 93, 74, 0.06);
+        margin-bottom: 0.85rem;
+    }
+    .acct-brand {
+        font-weight: 800;
+        font-size: 1rem;
+        color: #1E1B1E;
+    }
+    .acct-brand span {
+        font-family: 'Instrument Serif', Georgia, serif;
+        font-style: italic;
+        color: #D9483B;
+        font-size: 1.2rem;
+        font-weight: 400;
+    }
+    .acct-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.25rem 0.78rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #9F2D20;
+        background: #FFE8E4;
+        border: 1px solid #F5C2BA;
     }
 
     /* Soft Pill Navigation */
@@ -161,8 +201,77 @@ def get_pipeline_module():
     return load_prediction_pipeline()
 
 
-def render_categories_sidebar() -> None:
-    """Render the 20 supported PASCAL VOC 2007 categories neatly in the sidebar."""
+def handle_account_and_celebration() -> tuple[str | None, str | None]:
+    """Manage user sign-in state and trigger celebration shower when Mochi is touched."""
+    # Restore user from query params if returning from clicking Mochi
+    if "user_name" not in st.session_state and "uname" in st.query_params:
+        st.session_state["user_name"] = st.query_params["uname"]
+    if "user_email" not in st.session_state and "uemail" in st.query_params:
+        st.session_state["user_email"] = st.query_params["uemail"]
+
+    if st.query_params.get("celebrate") == "1":
+        st.balloons()
+        st.snow()
+        st.toast("Yay! Mochi sent a celebration shower! 🎉", icon="✨")
+        # Clean up query param while keeping session
+        st.query_params.clear()
+
+    user_name = st.session_state.get("user_name")
+    user_email = st.session_state.get("user_email")
+
+    top_l, top_r = st.columns([2.6, 1.4])
+    with top_l:
+        acct_label = (
+            f"👤 {user_name} ({user_email})" if user_name else "👤 Guest Session"
+        )
+        st.markdown(
+            f"""
+            <div class="account-bar">
+                <div class="acct-brand">AuraLens <span>✳ Studio</span></div>
+                <div class="acct-pill">{acct_label}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with top_r:
+        if user_name:
+            c_btn1, c_btn2 = st.columns(2)
+            if c_btn1.button("Celebrate 🎉", use_container_width=True):
+                st.balloons()
+                st.snow()
+            if c_btn2.button("Sign Out", use_container_width=True):
+                st.session_state.pop("user_name", None)
+                st.session_state.pop("user_email", None)
+                st.rerun()
+        else:
+            with st.popover("Sign In / Google Account", use_container_width=True):
+                st.markdown("**Sign in with your Google or valid email**")
+                with st.form("login_form", clear_on_submit=False):
+                    name_in = st.text_input("Your Name", placeholder="e.g., Rakshitha")
+                    email_in = st.text_input("Email Address", placeholder="you@gmail.com")
+                    submitted = st.form_submit_button("Continue", type="primary", use_container_width=True)
+                    if submitted:
+                        clean_name = name_in.strip()
+                        clean_email = email_in.strip()
+                        if not clean_name:
+                            st.error("Please enter your name.")
+                        elif not EMAIL_REGEX.match(clean_email):
+                            st.error("Please enter a valid email address (e.g. name@gmail.com).")
+                        else:
+                            st.session_state["user_name"] = clean_name
+                            st.session_state["user_email"] = clean_email
+                            st.rerun()
+
+    return st.session_state.get("user_name"), st.session_state.get("user_email")
+
+
+def render_categories_sidebar(user_name: str | None, user_email: str | None) -> None:
+    """Render account card and the 20 supported PASCAL VOC 2007 categories in the sidebar."""
+    if user_name:
+        st.sidebar.success(f"Signed in as **{user_name}**\n\n`{user_email}`")
+    else:
+        st.sidebar.info("Sign in at the top right to personalize **Mochi**!")
+
     st.sidebar.markdown("### 🏷️ Supported Categories")
     st.sidebar.caption("20 PASCAL VOC 2007 object classes")
 
@@ -582,7 +691,8 @@ def render_video_detection_page(
 
 def main() -> None:
     status = check_artifacts_status()
-    render_categories_sidebar()
+    user_name, user_email = handle_account_and_celebration()
+    render_categories_sidebar(user_name, user_email)
     render_editorial_hero()
     render_missing_artifacts_notice(status)
 
@@ -611,12 +721,12 @@ def main() -> None:
     elif section == "Video Processing":
         render_video_detection_page(conf_threshold, 0.35)
 
-    render_roaming_character()
+    render_roaming_character(user_name=user_name, user_email=user_email)
 
     st.markdown(
         """
         <div class="web-footer">
-            <span>( VisionDetect ✳ Soft Studio ) — Real-Time Object Detection &amp; Classification</span>
+            <span>( AuraLens ✳ Soft Studio ) — Real-Time Object Detection &amp; Classification</span>
             <span>YOLOv8n + MobileNetV2 • PASCAL VOC 2007</span>
         </div>
         """,

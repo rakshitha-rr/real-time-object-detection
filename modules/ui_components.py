@@ -1,13 +1,15 @@
-"""Soft editorial hero, roaming character, and UI illustrations for VisionDetect."""
+"""Soft editorial hero, roaming Mochi character, and UI illustrations for AuraLens."""
 
 from __future__ import annotations
+
+from urllib.parse import quote
 
 import streamlit as st
 import streamlit.components.v1 as components
 
 
 def render_editorial_hero() -> None:
-    """Render a soft blush-cream editorial hero with arched tilted cards."""
+    """Render a soft blush-cream editorial hero for AuraLens with arched tilted cards."""
     components.html(
         """
         <!DOCTYPE html>
@@ -168,12 +170,12 @@ def render_editorial_hero() -> None:
 
                 <div class="top-meta">
                     <span class="pill-tag">( <b>PASCAL VOC 2007</b> )</span>
-                    <span class="pill-tag">VISIONDETECT ✦ <b>SOFT STUDIO</b></span>
+                    <span class="pill-tag">AURALENS ✦ <b>SOFT STUDIO</b></span>
                     <span class="pill-tag">( <b>YOLOv8n + MobileNetV2</b> )</span>
                 </div>
 
                 <div class="headline-zone">
-                    <div class="hero-title">Vision <span class="starburst">✳</span> Detect</div>
+                    <div class="hero-title">Aura <span class="starburst">✳</span> Lens</div>
                     <div class="hero-sub">Real-time object detection with a touch of <em>everyday magic</em></div>
                 </div>
 
@@ -221,70 +223,128 @@ def render_editorial_hero() -> None:
     )
 
 
-def render_roaming_character() -> None:
-    """Render an animated Cyber-Owl character that smoothly roams around the webpage."""
+def render_roaming_character(user_name: str | None = None, user_email: str | None = None) -> None:
+    """Render 'Mochi' the floating Star-Sprite roaming the webpage with fun rotating messages.
+
+    Clicking Mochi triggers ?celebrate=1 to launch a celebration shower (balloons + snow).
+    """
+    greeting = f"Hi, {user_name}! ✨" if user_name else "Hi there! Sign in above ✨"
+    msg2 = "Touch me for a celebration! 🎉"
+    msg3 = "YOLOv8n is scanning live! 👀"
+    msg4 = f"You're doing great{', ' + user_name if user_name else ''}! 🌟"
+
+    query_parts = ["celebrate=1"]
+    if user_name:
+        query_parts.append(f"uname={quote(user_name)}")
+    if user_email:
+        query_parts.append(f"uemail={quote(user_email)}")
+    href = "?" + "&".join(query_parts)
+
     st.markdown(
-        """
+        f"""
         <style>
-        .roaming-owl {
+        .mochi-roam {{
             position: fixed;
             z-index: 9998;
-            pointer-events: none;
             display: flex;
             flex-direction: column;
             align-items: center;
-            animation: roamAroundPage 28s ease-in-out infinite;
-        }
-        .roam-tag {
-            margin-top: 2px;
-            padding: 2px 8px;
+            text-decoration: none !important;
+            cursor: pointer;
+            animation: mochiFlight 30s ease-in-out infinite;
+        }}
+        .mochi-roam:hover .mochi-body {{
+            transform: scale(1.14) rotate(6deg);
+            filter: drop-shadow(0 12px 22px rgba(232, 93, 74, 0.35));
+        }}
+        .mochi-body {{
+            transition: transform 0.25s ease, filter 0.25s ease;
+            animation: mochiBob 2.4s ease-in-out infinite;
+            filter: drop-shadow(0 8px 16px rgba(232, 93, 74, 0.22));
+        }}
+        .mochi-bubble {{
+            position: relative;
+            min-width: 170px;
+            max-width: 210px;
+            height: 36px;
+            margin-bottom: 4px;
+            padding: 6px 12px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.92);
-            border: 1px solid #F2B8B0;
-            color: #D9483B;
-            font-size: 10px;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1.5px solid #F0A89E;
+            box-shadow: 0 6px 16px rgba(232, 93, 74, 0.16);
+            color: #9F2D20;
+            font-size: 11px;
             font-weight: 700;
-            box-shadow: 0 4px 10px rgba(232, 93, 74, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow: hidden;
+        }}
+        .m-msg {{
+            position: absolute;
+            width: 100%;
+            padding: 0 8px;
+            opacity: 0;
+            animation: msgCycle 16s infinite;
             white-space: nowrap;
-        }
-        .owl-flutter {
-            animation: flutter 2.2s ease-in-out infinite;
-            filter: drop-shadow(0 8px 14px rgba(232, 93, 74, 0.22));
-        }
-        @keyframes flutter {
-            0%, 100% { transform: translateY(0px) rotate(-3deg); }
-            50% { transform: translateY(-7px) rotate(3deg); }
-        }
-        @keyframes roamAroundPage {
-            0%   { top: 14%; left: 86%; }
-            20%  { top: 24%; left: 68%; }
-            42%  { top: 72%; left: 82%; }
-            65%  { top: 78%; left: 26%; }
-            82%  { top: 34%; left: 24%; }
-            100% { top: 14%; left: 86%; }
-        }
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }}
+        .m1 {{ animation-delay: 0s; }}
+        .m2 {{ animation-delay: 4s; }}
+        .m3 {{ animation-delay: 8s; }}
+        .m4 {{ animation-delay: 12s; }}
+
+        @keyframes msgCycle {{
+            0%, 22% {{ opacity: 1; transform: translateY(0px); }}
+            25%, 97% {{ opacity: 0; transform: translateY(-6px); }}
+            100% {{ opacity: 0; }}
+        }}
+        @keyframes mochiBob {{
+            0%, 100% {{ transform: translateY(0px); }}
+            50% {{ transform: translateY(-8px); }}
+        }}
+        @keyframes mochiFlight {{
+            0%   {{ top: 14%; left: 82%; }}
+            20%  {{ top: 26%; left: 62%; }}
+            42%  {{ top: 70%; left: 80%; }}
+            65%  {{ top: 76%; left: 26%; }}
+            84%  {{ top: 32%; left: 24%; }}
+            100% {{ top: 14%; left: 82%; }}
+        }}
         </style>
-        <div class="roaming-owl">
-            <div class="owl-flutter">
-                <svg width="62" height="58" viewBox="0 0 130 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <ellipse cx="65" cy="72" rx="36" ry="36" fill="#FFFFFF" stroke="#E85D4A" stroke-width="3.5"/>
-                    <path d="M34 42 L22 14 L48 32 Z" fill="#FFE4DF" stroke="#E85D4A" stroke-width="3"/>
-                    <path d="M96 42 L108 14 L82 32 Z" fill="#FFE4DF" stroke="#E85D4A" stroke-width="3"/>
-                    <ellipse cx="65" cy="86" rx="20" ry="16" fill="#FFF1EE"/>
-                    <rect x="28" y="42" width="32" height="24" rx="10" fill="#1E1B1E" stroke="#E85D4A" stroke-width="3"/>
-                    <rect x="70" y="42" width="32" height="24" rx="10" fill="#1E1B1E" stroke="#E85D4A" stroke-width="3"/>
-                    <line x1="60" y1="53" x2="70" y2="53" stroke="#E85D4A" stroke-width="3"/>
-                    <circle cx="44" cy="54" r="6" fill="#FF7A59"/>
-                    <circle cx="86" cy="54" r="6" fill="#FF7A59"/>
-                    <circle cx="46" cy="52" r="2" fill="#FFFFFF"/>
-                    <circle cx="88" cy="52" r="2" fill="#FFFFFF"/>
-                    <polygon points="65,61 59,70 71,70" fill="#F59E0B"/>
-                    <path d="M27 68 C14 74, 16 92, 30 94" stroke="#E85D4A" stroke-width="3" stroke-linecap="round"/>
-                    <path d="M103 68 C116 74, 114 92, 100 94" stroke="#E85D4A" stroke-width="3" stroke-linecap="round"/>
+        <a class="mochi-roam" href="{href}" target="_self" title="Click Mochi for a celebration shower!">
+            <div class="mochi-bubble">
+                <span class="m-msg m1">{greeting}</span>
+                <span class="m-msg m2">{msg2}</span>
+                <span class="m-msg m3">{msg3}</span>
+                <span class="m-msg m4">{msg4}</span>
+            </div>
+            <div class="mochi-body">
+                <svg width="64" height="64" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Glowing Star Antenna -->
+                    <line x1="50" y1="12" x2="50" y2="24" stroke="#E85D4A" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M50 4 L53 11 L60 11 L54 15 L56 22 L50 18 L44 22 L46 15 L40 11 L47 11 Z" fill="#F59E0B"/>
+                    <!-- Cute Round Mochi Body -->
+                    <rect x="20" y="24" width="60" height="54" rx="28" fill="#FFFFFF" stroke="#E85D4A" stroke-width="3.5"/>
+                    <!-- Rosy Cheeks -->
+                    <circle cx="32" cy="56" r="5" fill="#FBCFE8"/>
+                    <circle cx="68" cy="56" r="5" fill="#FBCFE8"/>
+                    <!-- Happy Sparkling Eyes -->
+                    <circle cx="39" cy="48" r="5" fill="#1E1B1E"/>
+                    <circle cx="61" cy="48" r="5" fill="#1E1B1E"/>
+                    <circle cx="40.5" cy="46.5" r="1.8" fill="#FFFFFF"/>
+                    <circle cx="62.5" cy="46.5" r="1.8" fill="#FFFFFF"/>
+                    <!-- Cute Smile -->
+                    <path d="M44 57 Q50 63 56 57" stroke="#E85D4A" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                    <!-- Little Waving Arms -->
+                    <path d="M20 50 C10 44, 10 58, 19 60" stroke="#E85D4A" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M80 50 C90 44, 90 58, 81 60" stroke="#E85D4A" stroke-width="3" stroke-linecap="round"/>
                 </svg>
             </div>
-            <div class="roam-tag">🦉 Scanning...</div>
-        </div>
+        </a>
         """,
         unsafe_allow_html=True,
     )
