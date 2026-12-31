@@ -19,6 +19,7 @@ from modules.model_loader import (
     load_thresholds,
     load_yolo_model,
 )
+from modules.qa_assistant import QUICK_QUESTIONS, answer_project_question
 from modules.ui_components import (
     render_animated_mode_illustration,
     render_editorial_hero,
@@ -201,11 +202,20 @@ def get_pipeline_module():
     return load_prediction_pipeline()
 
 
+def _is_oauth_configured(provider: str) -> bool:
+    """Check whether Streamlit native [auth] OAuth credentials are configured for provider."""
+    try:
+        auth_sec = st.secrets.get("auth", {})
+        return provider.lower() in auth_sec
+    except Exception:
+        return False
+
+
 def render_login_page() -> None:
-    """Render a dedicated soft-editorial login page before entering AuraLens."""
+    """Render a dedicated soft-editorial login page with real OAuth + Email fallback."""
     st.markdown(
         """
-        <div style="max-width:460px;margin:2.5rem auto 1rem auto;padding:2rem 2.2rem;
+        <div style="max-width:460px;margin:2.2rem auto 1rem auto;padding:2rem 2.2rem;
                     background:#FFFFFF;border:1px solid #F2CFC9;border-radius:24px;
                     box-shadow:0 18px 40px rgba(232,93,74,0.10);text-align:center;">
             <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#D9483B;">
@@ -227,42 +237,30 @@ def render_login_page() -> None:
     with center_col:
         p1, p2, p3 = st.columns(3)
         if p1.button("Google", use_container_width=True):
-            st.session_state["login_provider"] = "Google"
+            if _is_oauth_configured("google") and hasattr(st, "login"):
+                st.login("google")
+            else:
+                st.session_state["oauth_setup_notice"] = "Google"
         if p2.button("Microsoft", use_container_width=True):
-            st.session_state["login_provider"] = "Microsoft"
+            if _is_oauth_configured("microsoft") and hasattr(st, "login"):
+                st.login("microsoft")
+            else:
+                st.session_state["oauth_setup_notice"] = "Microsoft"
         if p3.button("GitHub", use_container_width=True):
-            st.session_state["login_provider"] = "GitHub"
+            if _is_oauth_configured("github") and hasattr(st, "login"):
+                st.login("github")
+            else:
+                st.session_state["oauth_setup_notice"] = "GitHub"
 
-        selected_provider = st.session_state.get("login_provider")
-        if selected_provider:
-            st.info(f"Continue with **{selected_provider}**")
-            with st.form("provider_login_form", clear_on_submit=False):
-                p_name = st.text_input("Display Name", placeholder="e.g., Rakshitha")
-                p_email = st.text_input(
-                    f"{selected_provider} Email",
-                    placeholder="you@gmail.com",
+        notice_provider = st.session_state.get("oauth_setup_notice")
+        if notice_provider:
+            st.warning(
+                f"**{notice_provider} OAuth is not configured in Streamlit Secrets yet.** "
+                "Add `[auth.{prov}]` credentials in Streamlit Cloud → App Settings → Secrets "
+                "for 1-click redirect login, or sign in with Email & Password below.".format(
+                    prov=notice_provider.lower()
                 )
-                p_col1, p_col2 = st.columns(2)
-                submit_p = p_col1.form_submit_button(
-                    f"Sign in with {selected_provider}",
-                    type="primary",
-                    use_container_width=True,
-                )
-                cancel_p = p_col2.form_submit_button("Cancel", use_container_width=True)
-                if cancel_p:
-                    st.session_state.pop("login_provider", None)
-                    st.rerun()
-                if submit_p:
-                    if not p_name.strip():
-                        st.error("Please enter your display name.")
-                    elif not EMAIL_REGEX.match(p_email.strip()):
-                        st.error("Please enter a valid email address.")
-                    else:
-                        st.session_state["user_name"] = p_name.strip()
-                        st.session_state["user_email"] = p_email.strip()
-                        st.session_state["auth_provider"] = selected_provider
-                        st.session_state.pop("login_provider", None)
-                        st.rerun()
+            )
 
         st.markdown(
             "<div style='text-align:center;color:#9A8488;font-size:0.8rem;margin:0.85rem 0;'>— or sign in with email &amp; password —</div>",
@@ -284,11 +282,21 @@ def render_login_page() -> None:
                     st.session_state["user_name"] = derived_name
                     st.session_state["user_email"] = clean_email
                     st.session_state["auth_provider"] = "Email"
+                    st.session_state.pop("oauth_setup_notice", None)
                     st.rerun()
 
 
 def handle_account_and_celebration() -> tuple[str | None, str | None]:
-    """Manage user sign-in state and trigger celebration shower when Mochi is touched."""
+    """Manage OAuth / session sign-in state and trigger celebration shower when Mochi is touched."""
+    # Check native Streamlit OAuth user first
+    try:
+        if getattr(st, "user", None) is not None and getattr(st.user, "is_logged_in", False):
+            st.session_state["user_name"] = getattr(st.user, "name", None) or "User"
+            st.session_state["user_email"] = getattr(st.user, "email", None) or ""
+            st.session_state["auth_provider"] = "OAuth"
+    except Exception:
+        pass
+
     if "user_name" not in st.session_state and "uname" in st.query_params:
         st.session_state["user_name"] = st.query_params["uname"]
     if "user_email" not in st.session_state and "uemail" in st.query_params:
@@ -320,9 +328,13 @@ def handle_account_and_celebration() -> tuple[str | None, str | None]:
         )
     with top_r:
         if st.button("Sign Out", use_container_width=True):
-            for key in ("user_name", "user_email", "auth_provider", "login_provider"):
+            is_oauth = st.session_state.get("auth_provider") == "OAuth"
+            for key in ("user_name", "user_email", "auth_provider", "oauth_setup_notice"):
                 st.session_state.pop(key, None)
-            st.rerun()
+            if is_oauth and hasattr(st, "logout"):
+                st.logout()
+            else:
+                st.rerun()
 
     return user_name, user_email
 
@@ -751,6 +763,40 @@ def render_video_detection_page(
             )
 
 
+def render_qa_page() -> None:
+    """Interactive Q&A assistant answering any question about AuraLens, models, and metrics."""
+    st.markdown("### 💬 Ask AuraLens — Project & Model Q&A")
+    st.caption(
+        "Ask any question about YOLOv8n, MobileNetV2, PASCAL VOC 2007, evaluation metrics, or the tech stack."
+    )
+
+    if "qa_history" not in st.session_state:
+        st.session_state["qa_history"] = []
+
+    st.markdown("**Quick Questions:**")
+    q_cols = st.columns(3)
+    for idx, q_text in enumerate(QUICK_QUESTIONS):
+        if q_cols[idx % 3].button(q_text, key=f"quick_q_{idx}", use_container_width=True):
+            st.session_state["qa_history"].append(("user", q_text))
+            st.session_state["qa_history"].append(("assistant", answer_project_question(q_text)))
+
+    with st.form("qa_form", clear_on_submit=True):
+        user_q = st.text_input(
+            "Ask a question",
+            placeholder="e.g., What is YOLOv8n? How accurate is MobileNetV2? Why did tomato fail?",
+        )
+        ask_clicked = st.form_submit_button("Ask", type="primary")
+        if ask_clicked and user_q.strip():
+            st.session_state["qa_history"].append(("user", user_q.strip()))
+            st.session_state["qa_history"].append(("assistant", answer_project_question(user_q)))
+
+    for role, msg in reversed(st.session_state["qa_history"][-8:]):
+        if role == "user":
+            st.markdown(f"**You:** {msg}")
+        else:
+            st.info(msg)
+
+
 def main() -> None:
     user_name, user_email = handle_account_and_celebration()
     if not user_name:
@@ -762,11 +808,11 @@ def main() -> None:
     render_editorial_hero()
     render_missing_artifacts_notice(status)
 
-    nav_col, conf_col = st.columns([2.2, 1.3])
+    nav_col, conf_col = st.columns([2.5, 1.2])
     with nav_col:
         section = st.radio(
             "Workspace Mode",
-            options=["Image Analysis", "Live Camera", "Video Processing"],
+            options=["Image Analysis", "Live Camera", "Video Processing", "Ask AuraLens 💬"],
             horizontal=True,
             label_visibility="collapsed",
         )
@@ -786,6 +832,8 @@ def main() -> None:
         render_webcam_page(conf_threshold, 0.35, 0)
     elif section == "Video Processing":
         render_video_detection_page(conf_threshold, 0.35)
+    elif section == "Ask AuraLens 💬":
+        render_qa_page()
 
     render_roaming_character(user_name=user_name, user_email=user_email)
 
